@@ -115,9 +115,9 @@ def cfg_hash(cfg):
     return hashlib.md5(json.dumps(c, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:10]
 
 
-def push(msg):
+def push(msg, files=("data/combos/results.json", "data/lib_returns.json")):
     for i in range(4):
-        r = subprocess.run(["git", "add", "data/combos/results.json"], cwd=ROOT, capture_output=True, text=True)
+        r = subprocess.run(["git", "add"] + [f for f in files if os.path.exists(os.path.join(ROOT, f))], cwd=ROOT, capture_output=True, text=True)
         r = subprocess.run(["git", "commit", "-m", msg], cwd=ROOT, capture_output=True, text=True)
         r = subprocess.run(["git", "push"], cwd=ROOT, capture_output=True, text=True)
         if r.returncode == 0:
@@ -150,6 +150,7 @@ def main():
     if a.only:
         jobs = [j for j in jobs if j[0].startswith(a.only)]
     out = {}
+    v14_nav = None
     solo = {}                                            # 子策略单独全程跑（同样的插件+参数只算一次）
 
     def parts(cfg):
@@ -187,6 +188,8 @@ def main():
                      states={k: round(v, 3) for k, v in pd.Series(extra.get("states") or {}).value_counts(normalize=True).items()} if isinstance(extra.get("states"), dict) else None)
             r["parts"] = parts(cfg)
             out[cid] = r
+            if cid == V14_ID:
+                v14_nav = b.nav
             D.log("回测 %s：年化 %.1f%% · 最大回撤 %.1f%% · 累计 %.0f%%（%.0fs）" % (name, r["ann"] * 100, r["mdd"] * 100, r["cum"] * 100, time.time() - t1))
         except Exception as e:
             D.log("回测 %s 出错：%s" % (name, e))
@@ -197,6 +200,12 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     D.log("夜间回测完成：%d 个组合，总用时 %.0fs" % (len(out), time.time() - t0))
+    if not a.only:
+        try:                                             # 量化策略库首页的近一周/一月/一年收益率
+            import lib_returns
+            lib_returns.compute(m, ctx, {"full-cycle-switch": v14_nav} if v14_nav else None)
+        except Exception as e:
+            D.log("策略库收益率出错：%s" % e)
     if not a.no_push:
         push("%s 组合本地回测" % asof)
 

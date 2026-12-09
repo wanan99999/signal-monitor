@@ -256,6 +256,16 @@
     if (es.some(function (e) { return e.color === "green"; })) return "green";
     return "none";
   }
+  function whyOf(e, day) {
+    var w = e.why || "央行发布：" + e.head.replace(/^(央行|中国人民银行|人民银行)[：:]\s*/, "");
+    return dayDiffTxt(e.ts.slice(0, 10), day) + " " + (e.why ? "" : hm(e.ts) + " ") + w;
+  }
+  function resTxt(e, short) {
+    var r = e.res || {};
+    if (e.src === "drop") return r.sh == null ? "" : (short ? "沪 " : "当天实际：沪指 ") + fmtR(r.sh);
+    if (r.cy == null) return "";
+    return short ? "创 " + fmtR(r.cy) : "当天实际：创业板 " + fmtR(r.cy) + " · 科创50 " + fmtR(r.kc) + " · 沪指 " + fmtR(r.sh);
+  }
   function fmtR(x) { return x == null ? "—" : (x > 0 ? "+" : "") + x.toFixed(2) + "%"; }
 
   function drawCal() {
@@ -272,18 +282,19 @@
       var dt = new Date(y, mo - 1, i), w = dt.getDay(); if (w === 0 || w === 6) continue;
       var key = ymd(dt), es = by[key], c = es ? dayColor(es) : "", cls = "cd" + (key === today ? " today" : "") + (key < today ? " past" : "");
       if (!es) { cells.push('<div class="' + cls + '"><span class="dn num">' + i + "</span></div>"); continue; }
-      var e0 = es[0], body;
+      var hot = es.filter(function (e) { return e.alerts.length; }), e0 = (hot.length ? hot : es)[0], body;
       if (c === "none") body = '<span class="lb mute">有公告</span><span class="sc">研究显示无影响</span>';
-      else body = '<span class="lb">' + LVL[c] + '</span><span class="sc">' + esc(e0.alerts.map(function (a) { return a.scope.replace("下跌风险", "").replace("上涨机会", ""); }).join(" · ")) + "</span>";
-      var res = e0.res && e0.res.cy != null ? '<span class="rs num">创 ' + fmtR(e0.res.cy) + "</span>" : "";
+      else body = '<span class="lb">' + (hot.some(function (e) { return e.color === "red"; }) && hot.some(function (e) { return e.color === "green"; }) ? "多空都有" : LVL[c]) + '</span><span class="sc">' +
+        esc(hot.map(function (e) { return e.alerts.map(function (a) { return a.cell || a.scope.replace("下跌风险", ""); }).join(" · ") + (e.prelim ? "（预判）" : ""); }).join(" / ")) + "</span>";
+      var rt = resTxt(e0, true), res = rt ? '<span class="rs num">' + rt + "</span>" : "";
       cells.push('<button type="button" class="' + cls + " on c-" + c + '" data-day="' + key + '" aria-label="' + md(key) + " " + (LVL[c] || "有公告") + '"><span class="dn num">' + i + "</span>" + body + res + "</button>");
     }
     // 顶部一句话：今天/接下来的提示；没有就说明现在的行情状态
     var up = Object.keys(by).filter(function (d) { return d >= today && dayColor(by[d]) !== "none"; }).sort()[0], next;
     if (up) {
-      var ue = by[up][0], c2 = dayColor(by[up]);
+      var ue = by[up].filter(function (e) { return e.alerts.length; })[0], c2 = dayColor(by[up]);
       next = '<button type="button" class="cal-next c-' + c2 + '" data-day="' + up + '"><b>' + (up === today ? "今天" : md(up)) + " " + LVL[c2] + "</b>：" +
-        esc(ue.alerts.map(function (a) { return a.scope; }).join("、")) + '<span class="why">原因：' + dayDiffTxt(ue.ts.slice(0, 10), up) + " " + hm(ue.ts) + " 央行发布：" + esc(ue.head.replace(/^(央行|中国人民银行|人民银行)[：:]\s*/, "")) + " ›</span></button>";
+        esc(ue.alerts.map(function (a) { return a.scope; }).join("、")) + '<span class="why">原因：' + esc(whyOf(ue, up)) + " ›</span></button>";
     } else {
       next = '<div class="cal-next">近期没有提示。</div>';
     }
@@ -307,13 +318,13 @@
     var c = dayColor(es), d = new Date(day + "T00:00:00"), rids = {};
     var h = ['<div class="cd-h c-' + c + '"><span class="lb">' + (LVL[c] || "有公告 · 无提示") + "</span><h2>" + md(day) + " 周" + WEEK[d.getDay()] + "</h2></div>"];
     es.forEach(function (e) {
-      var why = dayDiffTxt(e.ts.slice(0, 10), day) + " " + hm(e.ts) + " 央行发布：" + e.head.replace(/^(央行|中国人民银行|人民银行)[：:]\s*/, "");
+      var why = whyOf(e, day);
       if (e.alerts.length) {
         e.alerts.forEach(function (a) { rids[a.rid] = 1; });
         h.push('<div class="al l-' + e.alerts[0].lvl + '">' + e.alerts.map(function (a) { return "<b>" + esc(a.scope) + "</b>"; }).join("") + "<span>原因：" + esc(why) + "</span></div>");
       }
       else h.push('<div class="al l-none"><b>不提示</b><span>' + esc(why) + "。公告时创业板处于" + esc(e.st_cy || "—") + "行情，研究显示这种行情下公告对次日没有明显影响。</span></div>");
-      if (e.res && e.res.cy != null) h.push('<div class="act num">当天实际：创业板 ' + fmtR(e.res.cy) + " · 科创50 " + fmtR(e.res.kc) + " · 沪指 " + fmtR(e.res.sh) + "</div>");
+      if (resTxt(e)) h.push('<div class="act num">' + resTxt(e) + "</div>");
       if (!e.alerts.length) rids.rr = 1;
     });
     Object.keys(rids).forEach(function (k) {

@@ -39,7 +39,23 @@ RESEARCH = {
             {"k": "沪指 次日平均", "v": "-0.86%", "s": "下跌概率 75%"},
         ],
         "src": "2026-09 至 2026-12-08 创业板处于下跌趋势时的 8 次公告次日，对比同期 57 个其他交易日；公告时间来自财联社电报，指数日线来自新浪/腾讯。",
-    }
+    },
+    "drop": {
+        "title": "上证跳空低开、大跌之后会反弹吗？",
+        "url": "https://wanan99999.github.io/theory-research/reports/gap-drop-rebound.html",
+        "concl": [
+            "普通大跌（跌 1~2%）后<mark>第二天没有反弹优势</mark>，比平时还弱，不适合抄底。",
+            "只有<mark>跌超 2% 的恐慌大跌</mark>后，第二天才明显容易反弹。",
+            "跳空低开缺口小时<mark>多数当天就补回</mark>，<mark>缺口越大当天越难翻红</mark>。",
+        ],
+        "stats": [
+            {"k": "跌超 2% · 次日上涨概率", "v": "79%", "s": "14 次里涨 11 次；平时 55.9%"},
+            {"k": "跌超 2% · 次日平均", "v": "+0.56%", "s": "跌 2~3% +0.37%，跌超 3% +1.03%"},
+            {"k": "跌 1~2% · 次日上涨概率", "v": "42.9%", "s": "35 次，低于平时，不算反弹信号"},
+            {"k": "跌超 2% · 次日高开概率", "v": "64%", "s": "跌 2~3% 60%，跌超 3% 75%"},
+        ],
+        "src": "2024-10-14 至 2026-10-12 上证指数收盘跌幅 ≥1% 的 49 个交易日，看下一交易日收盘涨跌；平时 = 同期全部交易日次日上涨比例。来源：新浪财经上证指数日线。",
+    },
 }
 ALERTS_DOWN = [
     {"scope": "科创 / 创业板下跌风险", "lvl": "high", "rid": "rr"},
@@ -235,7 +251,7 @@ def main():
 
     # 2) 已过去的反应日补上实际涨跌
     for e in events:
-        if all(e["res"].get(k) is not None for k in IDX):
+        if e.get("src", "rr") != "rr" or all(e["res"].get(k) is not None for k in IDX):
             continue
         d = pd.Timestamp(e["day"])
         if d > pd.Timestamp(now.date()) or (d == pd.Timestamp(now.date()) and now.hour < 15) or (d == pd.Timestamp(now.date()) and now.hour == 15 and now.minute < 5):
@@ -248,6 +264,8 @@ def main():
 
     # 3) 每条公告的颜色和提示
     for e in events:
+        if e.get("src", "rr") != "rr":
+            continue
         e["color"] = color_of(e.get("st_cy"))
         e["alerts"] = ALERTS_DOWN if e["color"] == "red" else []
     events.sort(key=lambda e: e["ts"])

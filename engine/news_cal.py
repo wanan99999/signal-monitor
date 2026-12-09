@@ -1,0 +1,298 @@
+# -*- coding: utf-8 -*-
+"""提醒日历：检测财联社电报里的央行逆回购公告 → 按研究结论生成每天的红/绿/白提示 → data/calendar.json 并推送。
+
+用法：python news_cal.py [--no-push] [--pages N]
+定时：tasks/setup_news.ps1 注册「SignalNewsCal」，北京时间 08:40 / 17:10 / 17:40 / 18:30 / 21:00 各跑一次。
+
+研究依据：理论研究「央行逆回购公告与次日行情」（D:\\theory-research\\research\\reverse-repo）。
+  - 只看两类公告：逆回购预告（买断式 / 7 天，「X月X日开展」）和买断式月度结果；每天早上的日常操作不算。
+  - 公告当天收盘时创业板处在下跌趋势（收盘 < MA60 且 MA60 比 20 天前低）→ 反应日标红：
+    创业板 / 科创50 大跌风险 + 整体（沪指）偏弱。上涨、震荡行情里研究没发现影响 → 只记「有公告」不标色。
+  - 下面的分类函数 head()/kind() 抄自研究目录 cls_events.py，改那边时这里也要改。
+"""
+import os, re, sys, json, time, hashlib, argparse, subprocess, datetime as dt, urllib.request
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+OUT = os.path.join(ROOT, "data", "calendar.json")
+LOG = os.path.join(ROOT, "cache", "news.log")
+SEED = r"D:\theory-research\research\reverse-repo\cls_results.json"   # 研究里已整理好的历史公告（首次运行导入）
+REPORT = "https://wanan99999.github.io/theory-research/reports/reverse-repo.html"
+BJ = dt.timezone(dt.timedelta(hours=8))
+IDX = {"cy": "sz399006", "kc": "sh000688", "sh": "sh000001"}
+
+RESEARCH = {
+    "rr": {
+        "title": "央行逆回购公告与次日行情",
+        "url": REPORT,
+        "concl": [
+            "<mark>下跌趋势里</mark>，央行收盘后宣布逆回购，<mark>第二天创业板、科创50 容易大跌</mark>，沪指也偏弱。",
+            "<mark>上涨、震荡行情里没有这个规律</mark>，第二天反而偏涨。",
+            "<mark>上证50 基本不受影响</mark>，越偏成长、小盘的指数反应越大。",
+            "净投放<mark>加量</mark>（新做的比到期的多）时更容易跌；金额大小、星期几没有影响。",
+        ],
+        "stats": [
+            {"k": "创业板 次日平均", "v": "-2.00%", "s": "其他日子 -0.35%"},
+            {"k": "创业板 次日大跌概率", "v": "75%", "s": "其他日子 39%（跌超 1%）"},
+            {"k": "科创50 次日平均", "v": "-1.57%", "s": "大跌概率 63%"},
+            {"k": "沪指 次日平均", "v": "-0.86%", "s": "下跌概率 75%"},
+        ],
+        "src": "2026-09 至 2026-12-08 创业板处于下跌趋势时的 8 次公告次日，对比同期 57 个其他交易日；公告时间来自财联社电报，指数日线来自新浪/腾讯。",
+    }
+}
+ALERTS_DOWN = [
+    {"scope": "科创 / 创业板下跌风险", "lvl": "high", "rid": "rr"},
+    {"scope": "整体下跌风险", "lvl": "mid", "rid": "rr"},
+]
+
+
+def log(*a):
+    msg = "[%s] %s" % (dt.datetime.now(BJ).strftime("%m-%d %H:%M:%S"), " ".join(str(x) for x in a))
+    print(msg, flush=True)
+    with open(LOG, "a", encoding="utf-8") as f:
+        f.write(msg + "\n")
+
+
+def get(url, data=None, headers=None, n=4):
+    for i in range(n):
+        try:
+            req = urllib.request.Request(url, data=data, headers=headers or {"User-Agent": "Mozilla/5.0"})
+            return urllib.request.urlopen(req, timeout=25).read().decode("utf-8")
+        except Exception as e:
+            if i == n - 1:
+                raise
+            time.sleep(2 + 3 * i)
+
+
+# ---------------- 财联社电报搜索 ----------------
+Q = {"app": "CailianpressWeb", "os": "web", "sv": "8.4.6"}
+_s = "&".join(f"{k}={Q[k]}" for k in sorted(Q))
+CLS = "https://www.cls.cn/api/sw?" + "&".join(f"{k}={v}" for k, v in Q.items()) + "&sign=" + \
+      hashlib.md5(hashlib.sha1(_s.encode()).hexdigest().encode()).hexdigest()
+H = {"User-Agent": "Mozilla/5.0 Chrome/120", "Content-Type": "application/json", "Referer": "https://www.cls.cn/"}
+
+
+def cls_search(kw, pages):
+    out = []
+    for p in range(pages):
+        body = {"type": "telegram", "keyword": kw, "page": p, "rn": 20, **Q}
+        rows = json.loads(get(CLS, json.dumps(body).encode(), H))["data"]["telegram"]["data"] or []
+        for x in rows:
+            out.append({"id": x["id"], "ts": dt.datetime.fromtimestamp(x["time"], BJ).strftime("%Y-%m-%d %H:%M"),
+                        "text": re.sub(r"</?em>", "", x.get("descr") or "")})
+        if len(rows) < 20:
+            break
+        time.sleep(0.6)
+    return out
+
+
+def head(x):
+    t = x["text"].replace("\n", " ")
+    m = re.match(r"【(.*?)】", t)
+    if m:
+        return m.group(1), t
+    t2 = re.sub(r"^财联社\d+月\d+日电[，,]\s*", "", t)
+    return re.split(r"[。；]", t2)[0][:90], t
+
+
+EXCL = r"下周|本周|全周|专家|人士|基金|研报|指出|认为|沙特|韩国|日本|印尼|印度|美联储|RRP|欧洲|早间|精选|日历|晚间|前瞻|解读|分析|点评|收评|周报|观点|现阶段|研究逐步|发布会|债市|有望|或将|料将|预计"
+
+
+def kind(h, t, ts):
+    if re.search(EXCL, h):
+        return None
+    if not re.search(r"央行|人民银行", h) or "逆回购" not in h:
+        return None
+    if re.search(r"利率.{0,12}(下调|调整为|调整至|降低)|下调.{0,10}逆回购.{0,6}利率|降低中央银行政策利率", h):
+        return "逆回购利率调整"
+    if re.search(r"今日(进行|开展)", h) and "买断式" not in h:
+        return "日常操作"
+    if "买断式" in h and re.search(r"\d+月(中国)?(人民银行|开展了)|月开展了|月开展\d|月以固定数量", h) and not re.search(r"\d+月\d+日", h):
+        return "买断式·月度结果"
+    if re.search(r"每个工作日|启用|即日起", h):
+        return "逆回购机制公告"
+    m = re.search(r"(\d+)月(\d+)日", h)
+    if not m and "买断式" in h and "开展" in h and "今日" not in h and not re.search(r"续做|续作", h) and ts.hour >= 15:
+        return "逆回购·预告（买断式/7天）"
+    if m and re.search(r"开展", h):
+        mo, dd = int(m.group(1)), int(m.group(2))
+        try:
+            tgt = pd.Timestamp(ts.year + (1 if mo < ts.month - 6 else 0), mo, dd)
+        except ValueError:
+            return None
+        if tgt.normalize() > ts.normalize():
+            if "隔夜" in h and re.search(r"至|、", h):
+                return "隔夜逆回购·期间预告"
+            return "逆回购·预告（买断式/7天）"
+    return None
+
+
+GRP = {"逆回购·预告（买断式/7天）": "预告", "买断式·月度结果": "月度结果"}
+
+
+# ---------------- 交易日 / 指数 ----------------
+def trade_days():
+    sys.path.insert(0, HERE)
+    import data as D          # 复用信号引擎的交易日历缓存（新浪，含当年未来日期）
+    return pd.DatetimeIndex(D.calendar())
+
+
+def react(ts, days):
+    d = pd.Timestamp(ts.date()); hm = ts.hour * 60 + ts.minute
+    if d in days and hm < 570:
+        return d, "盘前"
+    if d in days and hm < 900:
+        return d, "盘中"
+    n = days[days > d]
+    return (n[0] if len(n) else None), "盘后"
+
+
+def kline(code, n=320):
+    """腾讯指数日线（失败返回 None）"""
+    try:
+        u = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=%s,day,,,%d,qfq" % (code, n)
+        rows = json.loads(get(u))["data"][code]["day"]
+        return pd.Series({pd.Timestamp(r[0]): float(r[2]) for r in rows}).sort_index()
+    except Exception as e:
+        log("指数日线失败", code, e)
+        return None
+
+
+def state(close, asof):
+    """asof 当天收盘时的行情状态：上行 / 下行 / 震荡（口径同研究）"""
+    c = close[close.index <= asof]
+    if len(c) < 80:
+        return None
+    ma = c.rolling(60).mean()
+    last, m0, m20 = c.iloc[-1], ma.iloc[-1], ma.iloc[-21]
+    if last > m0 and m0 > m20:
+        return "上行"
+    if last < m0 and m0 < m20:
+        return "下行"
+    return "震荡"
+
+
+# ---------------- 主流程 ----------------
+def color_of(st_cy):
+    return "red" if st_cy == "下行" else "none"
+
+
+def seed_events():
+    if not os.path.exists(SEED):
+        return []
+    S = json.load(open(SEED, encoding="utf-8"))
+    ev = []
+    for e in S["events"]:
+        ev.append({"ts": e["ts"], "head": e["head"], "grp": e["grp"], "day": e["day"], "seg": "盘后" if e["ts"][11:] >= "15:00" else "盘前",
+                   "st_cy": e.get("st_cy"), "res": {"cy": e.get("sz399006"), "kc": e.get("sh000688"), "sh": e.get("sh000001")}})
+    return ev
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-push", action="store_true")
+    ap.add_argument("--pages", type=int, default=2)
+    a = ap.parse_args()
+    now = dt.datetime.now(BJ).replace(tzinfo=None)
+
+    old = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else None
+    sig = lambda o: json.dumps({**o, "updated": ""}, sort_keys=True, ensure_ascii=False)
+    old_sig = sig(old) if old else None
+    events = old["events"] if old else seed_events()
+    have = {(e["grp"], e["day"]) for e in events}
+    days = trade_days()
+
+    # 1) 新公告
+    raw = {}
+    for kw in ["央行 逆回购", "买断式逆回购"]:
+        try:
+            for x in cls_search(kw, a.pages):
+                raw[x["id"]] = x
+        except Exception as e:
+            log("财联社搜索失败", kw, e)
+    if not raw:
+        log("没有拿到任何电报，这次不更新")
+        return
+    closes = {k: kline(c) for k, c in IDX.items()}
+    new = []
+    for x in sorted(raw.values(), key=lambda x: x["ts"]):
+        h, t = head(x); ts = pd.Timestamp(x["ts"]); g = GRP.get(kind(h, t, ts))
+        if not g:
+            continue
+        d, seg = react(ts, days)
+        if d is None:
+            continue
+        day = d.strftime("%Y-%m-%d")
+        if (g, day) in have:
+            continue
+        # 行情状态看公告前最后一个收盘：盘后 = 当天收盘，盘前/盘中 = 前一交易日收盘
+        asof = pd.Timestamp(ts.date()) if seg == "盘后" else days[days < d][-1]
+        st = state(closes["cy"], asof) if closes["cy"] is not None else None
+        e = {"ts": x["ts"], "head": h, "grp": g, "day": day, "seg": seg, "st_cy": st, "res": {}}
+        events.append(e); have.add((g, day)); new.append(e)
+        log("新公告", x["ts"], g, "→", day, "创业板", st, h)
+
+    # 2) 已过去的反应日补上实际涨跌
+    for e in events:
+        if all(e["res"].get(k) is not None for k in IDX):
+            continue
+        d = pd.Timestamp(e["day"])
+        if d > pd.Timestamp(now.date()) or (d == pd.Timestamp(now.date()) and now.hour < 15) or (d == pd.Timestamp(now.date()) and now.hour == 15 and now.minute < 5):
+            continue
+        for k, c in closes.items():
+            if c is not None and d in c.index:
+                i = c.index.get_loc(d)
+                if i > 0:
+                    e["res"][k] = round((c.iloc[i] / c.iloc[i - 1] - 1) * 100, 2)
+
+    # 3) 每条公告的颜色和提示
+    for e in events:
+        e["color"] = color_of(e.get("st_cy"))
+        e["alerts"] = ALERTS_DOWN if e["color"] == "red" else []
+    events.sort(key=lambda e: e["ts"])
+
+    cur = {}
+    for k, c in closes.items():
+        if c is not None:
+            cur[k] = state(c, c.index[-1])
+    out = {"updated": now.strftime("%Y-%m-%d %H:%M"), "state": cur, "state_date": closes["cy"].index[-1].strftime("%Y-%m-%d") if closes["cy"] is not None else None,
+           "research": RESEARCH, "events": events}
+    if old_sig == sig(out):
+        log("没有变化（%d 条电报）" % len(raw))
+        return
+    tmp = OUT + ".tmp"
+    json.dump(out, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    os.replace(tmp, OUT)
+    log("已写 calendar.json：共 %d 条公告，新 %d 条" % (len(events), len(new)))
+    if not a.no_push:
+        push("%s 提醒日历%s" % (now.strftime("%Y-%m-%d %H:%M"), "：新公告" if new else ""))
+
+
+def push(msg):
+    g = lambda *x: subprocess.run(["git", "-C", ROOT] + list(x), capture_output=True, text=True, encoding="utf-8")
+    lock = os.path.join(ROOT, ".git", "index.lock")
+    for _ in range(60):                       # 信号任务正在提交时等它（最多 5 分钟）
+        if not os.path.exists(lock):
+            break
+        time.sleep(5)
+    g("add", "data/calendar.json")
+    r = g("commit", "-m", msg, "--", "data/calendar.json")
+    if "nothing to commit" in (r.stdout + r.stderr) or r.returncode != 0:
+        log("没有提交：", (r.stdout + r.stderr)[-200:]); return
+    for i in range(4):
+        r = g("push")
+        if r.returncode == 0:
+            log("已推送：%s" % msg); return
+        g("pull", "--rebase", "--autostash")
+        time.sleep(5)
+    log("推送失败：%s" % r.stderr[-300:])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        import traceback
+        log("出错：" + traceback.format_exc()[-800:])
+        raise

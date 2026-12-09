@@ -166,3 +166,75 @@ dialog h2 { margin: 0 0 12px; font-size: 16px }
   background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat }
 .startpick select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 :root { --c-mine: #8a5cd1 }
+
+/* 提醒日历 */
+.cal { --red: #d4380d; --red-bg: rgba(212,56,13,.10); --green: #1a8754; --green-bg: rgba(26,135,84,.10);
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 16px 18px 14px; box-shadow: var(--shadow); display: grid; gap: 12px; min-width: 0 }
+.cal:empty { display: none }
+.cal-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+.cal-h h2 { margin: 0; font-family: var(--f-display); font-size: 19px }
+.cal-nav { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-2) }
+.cal-nav button { border: 1px solid var(--rule); background: var(--surface); border-radius: 7px; min-width: 30px; height: 28px; padding: 0 8px }
+.cal-nav button:hover { border-color: var(--accent); color: var(--accent) }
+.cal-nav span { min-width: 6.5em; text-align: center }
+.cal-next { display: block; width: 100%; text-align: left; border: 1px solid var(--rule); background: var(--surface-2); border-radius: 10px; padding: 9px 13px; font-size: 14px; color: var(--ink-2); line-height: 1.6 }
+.cal-next.c-red { border-color: color-mix(in srgb, var(--red) 40%, transparent); background: var(--red-bg); color: var(--ink) }
+.cal-next.c-red b { color: var(--red) }
+.cal-next.c-green { border-color: color-mix(in srgb, var(--green) 40%, transparent); background: var(--green-bg) }
+.cal-next.c-green b { color: var(--green) }
+.cal-next .why { display: block; font-size: 13px; color: var(--ink-3) }
+.cal-sub { font-size: 12.5px; color: var(--ink-3); margin-bottom: -6px }
+.cal-bars { display: flex; gap: 4px }
+.bc { flex: 1; min-width: 0; border-radius: 5px; padding: 2px 0 }
+.bc:hover { background: var(--chip) }
+.bc .pl { position: relative; height: 84px }
+.bc .pl::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--rule) }
+.bc i { position: absolute; left: 24%; right: 24%; border-radius: 3px; background: color-mix(in srgb, var(--ink-3) 45%, transparent) }
+.bc i.hit.neg { background: var(--red) } .bc i.hit.pos { background: color-mix(in srgb, var(--red) 40%, transparent) }
+.bc span { display: block; text-align: center; font-size: 10.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden }
+.cal-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px }
+.wk { font-size: 12.5px; color: var(--ink-3); text-align: center; padding-bottom: 2px }
+.cd { min-height: 74px; border: 1px dashed var(--rule); border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; background: transparent; text-align: left; min-width: 0 }
+.cd.pad { border: 0 }
+.cd .dn { font-size: 12.5px; color: var(--ink-3) }
+.cd.today { border: 1.5px solid var(--accent) } .cd.today .dn { color: var(--accent); font-weight: 600 }
+.cd.on { border-style: solid; cursor: pointer }
+.cd.on:hover { box-shadow: 0 0 0 2px var(--accent-bg) }
+.cd.c-red { background: var(--red-bg); border-color: color-mix(in srgb, var(--red) 35%, transparent) }
+.cd.c-green { background: var(--green-bg); border-color: color-mix(in srgb, var(--green) 35%, transparent) }
+.cd.c-none { border-color: var(--rule); background: var(--surface-2) }
+.cd .lb { font-weight: 700; font-size: 15px; line-height: 1.3 }
+.cd.c-red .lb { color: var(--red) } .cd.c-green .lb { color: var(--green) } .cd .lb.mute { color: var(--ink-3); font-weight: 600; font-size: 13px }
+.cd .sc { font-size: 11.5px; color: var(--ink-2); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; max-width: 100% }
+.cd .rs { margin-top: auto; font-size: 11px; color: var(--ink-3) }
+.cd.past.on { opacity: .82 }
+.cal-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-3); align-items: center }
+.cal-leg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px dashed var(--rule); vertical-align: -1px; margin-right: 5px }
+.cal-leg i.c-red { background: var(--red-bg); border: 1px solid var(--red) } .cal-leg i.c-green { background: var(--green-bg); border: 1px solid var(--green) }
+.cal-leg .upd { margin-left: auto }
+.cal-dlg { --red: #d4380d; --red-bg: rgba(212,56,13,.10); --green: #1a8754; --green-bg: rgba(26,135,84,.10); width: min(560px, calc(100vw - 24px)); padding: 20px 20px 18px; max-height: 86vh; overflow: auto }
+.cal-dlg .x { position: absolute; right: 10px; top: 8px; margin: 0 } .cal-dlg .x button { border: 0; background: none; font-size: 22px; color: var(--ink-3); line-height: 1 }
+.cal-dlg { position: fixed }
+.cd-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px }
+.cd-h h2 { margin: 0; font-size: 17px; font-family: var(--f-display) }
+.cd-h .lb { font-size: 13px; font-weight: 700; border-radius: 999px; padding: 2px 10px; background: var(--chip); color: var(--ink-2) }
+.cd-h.c-red .lb { background: var(--red-bg); color: var(--red) } .cd-h.c-green .lb { background: var(--green-bg); color: var(--green) }
+.al { border-left: 3px solid var(--rule); padding: 6px 0 6px 12px; margin-bottom: 8px; display: grid; gap: 2px }
+.al b { font-size: 15px } .al span { font-size: 13.5px; color: var(--ink-2) }
+.al.l-high { border-color: var(--red) } .al.l-high b { color: var(--red) } .al.l-mid { border-color: color-mix(in srgb, var(--red) 50%, transparent) }
+.act { font-size: 13px; color: var(--ink-3); margin: 2px 0 10px }
+.rsch { border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; margin-top: 12px; background: var(--surface-2) }
+.rsch .rk { font-size: 12px; color: var(--ink-3) }
+.rsch h3 { margin: 2px 0 8px; font-size: 16px; font-family: var(--f-display) }
+.rsch ol { margin: 0 0 12px; padding-left: 20px; font-size: 14px; display: grid; gap: 4px }
+.rsch mark { background: linear-gradient(transparent 55%, rgba(255,196,0,.38) 55%); color: inherit; padding: 0 1px }
+.rsch .kp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.rsch .kp div { background: var(--surface); border: 1px solid var(--rule); border-radius: 9px; padding: 7px 10px; display: grid }
+.rsch .kp span { font-size: 12px; color: var(--ink-3) } .rsch .kp b { font-size: 18px } .rsch .kp small { font-size: 11.5px; color: var(--ink-3) }
+.rsch .src { font-size: 11.5px; color: var(--ink-3); margin: 10px 0 8px }
+.rsch .go { display: inline-block; border-radius: 8px; background: var(--accent); color: var(--on-accent); padding: 6px 14px; font-size: 14px }
+.rsch .go:hover { text-decoration: none; filter: brightness(1.08) }
+@media (max-width: 560px) {
+  .cal { padding: 14px 12px } .cd { min-height: 64px; padding: 5px 5px } .cd .lb { font-size: 13px } .cd .sc { display: none }
+  .cal-grid { gap: 4px } .cal-leg .upd { margin-left: 0; width: 100% } .bc span { font-size: 9px }
+}

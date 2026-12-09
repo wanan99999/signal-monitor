@@ -110,12 +110,12 @@
     var when = j.mode === "intraday"
       ? "按 " + j.quote_time + " 的价格估算今天 14:50 该做的操作，收盘后 15:35 用收盘价再核对一次。"
       : "已用收盘价复核今天的操作；下一个交易日 " + md(j.next_trade_day) + " 14:30 出新的盘中提示。";
-    var h = ['<section class="cal" id="cal" aria-label="提醒日历"></section><section class="hero"><div class="hero-t"><h1>' + md(j.date) + " 周" + WEEK[d.getDay()] + '</h1><span class="pill' + (j.mode === "intraday" ? " live" : "") +
+    var h = ['<section class="hero"><div class="hero-t"><h1>' + md(j.date) + " 周" + WEEK[d.getDay()] + '</h1><span class="pill' + (j.mode === "intraday" ? " live" : "") +
       '"><span class="dot"></span>' + modeTxt() + " · 行情 " + j.quote_time + "</span></div>",
       "<p>" + (shown.length ? (act ? "你关注的 " + shown.length + " 个策略里，<b>" + act + " 个今天要操作</b>。" : "你关注的 " + shown.length + " 个策略<b>今天都不用操作</b>。") : "") + when + "</p>",
       '<div class="stats"><div class="stat"><div class="k">今天要买入</div><div class="v num buy">' + nb + '<small>笔</small></div></div>' +
       '<div class="stat"><div class="k">今天要卖出</div><div class="v num sell">' + ns + '<small>笔</small></div></div>' +
-      '<div class="stat"><div class="k">下个交易日</div><div class="v num">' + +j.next_trade_day.slice(5, 7) + "/" + +j.next_trade_day.slice(8, 10) + "</div></div></div></section>", banners()];
+      '<div class="stat"><div class="k">下个交易日</div><div class="v num">' + +j.next_trade_day.slice(5, 7) + "/" + +j.next_trade_day.slice(8, 10) + "</div></div></div></section>", '<section class="cal" id="cal" aria-label="提醒日历"></section>', banners()];
     if (!shown.length) h.push('<p class="empty">还没有选择策略。点右上角「选择策略」勾选要看的策略。</p>');
     (j.cats || [{ id: null, title: "策略", desc: "" }]).forEach(function (c) {
       var ss = shown.filter(function (s) { return !c.id || s.cat === c.id; });
@@ -285,23 +285,12 @@
       next = '<button type="button" class="cal-next c-' + c2 + '" data-day="' + up + '"><b>' + (up === today ? "今天" : md(up)) + " " + LVL[c2] + "</b>：" +
         esc(ue.alerts.map(function (a) { return a.scope; }).join("、")) + '<span class="why">原因：' + dayDiffTxt(ue.ts.slice(0, 10), up) + " " + hm(ue.ts) + " 央行发布：" + esc(ue.head.replace(/^(央行|中国人民银行|人民银行)[：:]\s*/, "")) + " ›</span></button>";
     } else {
-      var st = CAL.state || {};
-      next = '<div class="cal-next">近期没有提示。' + (st.cy === "下行" ? "创业板目前处于<b>下跌趋势</b>：央行一旦在收盘后发布逆回购公告，下一个交易日会标红。" :
-        "创业板目前处于" + (st.cy || "—") + "行情，研究显示这时逆回购公告没有明显影响。") + "</div>";
+      next = '<div class="cal-next">近期没有提示。</div>';
     }
-    // 柱状图：最近 12 次公告的反应日创业板实际涨跌
-    var ev = CAL.events.filter(function (e) { return e.res && e.res.cy != null; }).slice(-12);
-    var mx = Math.max.apply(null, ev.map(function (e) { return Math.abs(e.res.cy); }).concat([1]));
-    var bars = '<div class="cal-bars" role="img" aria-label="最近 12 次公告后创业板次日涨跌">' + ev.map(function (e) {
-      var h = Math.max(2, Math.abs(e.res.cy) / mx * 100) / 2;
-      return '<div class="bc" data-tip="' + esc(e.day + " · " + (e.color === "red" ? "标红" : "未标色") + "<br>创业板 " + fmtR(e.res.cy) + " · 科创50 " + fmtR(e.res.kc) + " · 沪指 " + fmtR(e.res.sh)) + '"><div class="pl">' +
-        '<i class="' + (e.res.cy < 0 ? "neg" : "pos") + (e.color === "red" ? " hit" : "") + '" style="height:' + h + "%;" + (e.res.cy < 0 ? "top:50%" : "bottom:50%") + '"></i></div><span class="num">' + e.day.slice(5).replace("-", "/") + "</span></div>";
-    }).join("") + "</div>";
     el.innerHTML = '<div class="cal-h"><h2>提醒日历</h2><div class="cal-nav"><button type="button" data-m="-1" aria-label="上个月">‹</button><span class="num">' + y + "年" + mo + '月</span><button type="button" data-m="1" aria-label="下个月">›</button>' +
       (CALM !== today.slice(0, 7) ? '<button type="button" class="tm" data-m="0">本月</button>' : "") + "</div></div>" + next +
-      '<div class="cal-sub">最近 12 次逆回购公告后，创业板次日实际涨跌（深色 = 当时标红）</div>' + bars +
       '<div class="cal-grid"><div class="wk">周一</div><div class="wk">周二</div><div class="wk">周三</div><div class="wk">周四</div><div class="wk">周五</div>' + cells.join("") + "</div>" +
-      '<div class="cal-leg"><span><i class="c-red"></i>研究显示有下跌概率</span><span><i class="c-green"></i>有上涨概率</span><span><i></i>无提示</span><span class="upd">目前只接入央行逆回购公告 · 更新于 ' + esc(CAL.updated.slice(5)) + "</span></div>";
+      '<div class="cal-leg"><span><i class="c-red"></i>研究显示有下跌概率</span><span><i class="c-green"></i>有上涨概率</span><span><i></i>无提示</span><span class="upd">更新于 ' + esc(CAL.updated.slice(5)) + "</span></div>";
     [].forEach.call(el.querySelectorAll("[data-m]"), function (b) {
       b.addEventListener("click", function () {
         var k = +b.getAttribute("data-m");
@@ -311,14 +300,6 @@
       });
     });
     [].forEach.call(el.querySelectorAll("[data-day]"), function (b) { b.addEventListener("click", function () { calDlg(b.getAttribute("data-day")); }); });
-    var tip = $("tip");
-    [].forEach.call(el.querySelectorAll(".bc"), function (b) {
-      b.addEventListener("mouseenter", function () {
-        var r = b.getBoundingClientRect(); tip.hidden = false; tip.innerHTML = b.getAttribute("data-tip");
-        var tx = r.left + r.width / 2 - 110; tip.style.left = Math.max(8, Math.min(window.innerWidth - 240, tx)) + "px"; tip.style.top = (r.top - 58) + "px";
-      });
-      b.addEventListener("mouseleave", function () { tip.hidden = true; });
-    });
   }
 
   function calDlg(day) {

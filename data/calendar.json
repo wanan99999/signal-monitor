@@ -4813,5 +4813,10 @@
 "pending": true,
 "res": {}
 }
-]
+],
+"month_check": {
+"cal_last": "2026-12-31",
+"cal_fresh": true,
+"bad": []
+}
 }

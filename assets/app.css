@@ -236,3 +236,53 @@ dialog h2 { margin: 0 0 12px; font-size: 16px }
 .cal-leg i.c-info { background: var(--accent-bg); border: 1px solid var(--accent) }
 .cd-h.c-info .lb { background: var(--accent-bg); color: var(--accent) }
 .al.l-info { border-color: var(--accent) } .al.l-info b { color: var(--accent) }
+
+/* ===== 2026-12-09 美化（impeccable） ===== */
+:root{--f-num:var(--f-body)}
+.num{letter-spacing:0}
+::selection{background:var(--accent-bg)}
+
+/* 今日概况：三个盒子合成一条 */
+.stats{gap:0;background:var(--surface);border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow)}
+.stat{background:none;border:0;border-radius:0;box-shadow:none;padding:12px 16px}
+.stat+.stat{border-left:1px solid var(--rule)}
+.stat .v{font-size:24px;font-weight:650}
+.stat .v.buy:not(:empty){}
+.hero p b{color:var(--ink)}
+
+/* 提醒日历 */
+.cal-h h2{font-size:18px}
+.cal-nav button{border-radius:8px}
+.cal-next{border-radius:10px}
+.cal-grid{gap:5px}
+.cal-grid .cd{border:0;background:var(--surface-2);border-radius:9px;min-height:66px}
+.cal-grid .cd.pad{background:none}
+.cal-grid .cd .dn{font-variant-numeric:tabular-nums}
+.cal-grid .cd.today{border:0;background:var(--accent-bg)}
+.cal-grid .cd.today .dn{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--accent);color:#fff;font-size:12px;margin:-2px 0 0 -3px}
+.cal-grid .cd.on{border:1px solid transparent}
+.cal-grid .cd.c-red{border-color:color-mix(in srgb,var(--red) 28%,transparent)}
+.cal-grid .cd.c-green{border-color:color-mix(in srgb,var(--green) 28%,transparent)}
+.cal-grid .cd.c-info{border-color:color-mix(in srgb,var(--accent) 24%,transparent)}
+.cal-grid .cd .lb{white-space:nowrap;letter-spacing:-.02em}
+.cal-grid .cd .rs{font-variant-numeric:tabular-nums}
+.cal-leg i{border-style:solid;border-color:var(--rule);background:var(--surface-2)}
+
+/* 策略卡片 */
+.sec-h h2{font-size:20px}
+.card{border-radius:14px;gap:8px}
+.card-sig{border-top:1px solid var(--rule)}
+.sig{font-weight:600}
+.card-sig .sig:not(.on){border:0;background:none;padding-left:0;padding-right:6px;font-weight:400;color:var(--ink-3)}
+.card-sig .sig:not(.on) b{font-weight:400}
+.card-sig .sig.on{padding:4px 12px}
+.foot{font-size:12px}
+
+@media (max-width:560px){
+  .stat{padding:10px 12px} .stat .v{font-size:21px}
+  .cal-grid .cd{min-height:58px;padding:5px 6px} .cal-grid .cd .lb{font-size:12px}
+  .cal-grid .cd.today .dn{min-width:20px;height:20px;font-size:11.5px}
+}
+.cal-grid .cd.c-info .lb{white-space:normal;line-height:1.25}
+:root{--ink-3:#666d77}
+.row .cd{min-height:0;border:0;background:none;padding:0;display:inline;border-radius:0}

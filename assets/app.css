@@ -230,3 +230,9 @@ dialog h2 { margin: 0 0 12px; font-size: 16px }
   .cal { padding: 14px 12px } .cd { min-height: 64px; padding: 5px 5px } .cd .lb { font-size: 13px } .cd .sc { display: none }
   .cal-grid { gap: 4px } .cal-leg .upd { margin-left: 0; width: 100% }
 }
+
+.cd.c-info { background: var(--accent-bg); border-color: color-mix(in srgb, var(--accent) 30%, transparent) }
+.cd.c-info .lb { color: var(--accent); font-size: 14px }
+.cal-leg i.c-info { background: var(--accent-bg); border: 1px solid var(--accent) }
+.cd-h.c-info .lb { background: var(--accent-bg); color: var(--accent) }
+.al.l-info { border-color: var(--accent) } .al.l-info b { color: var(--accent) }

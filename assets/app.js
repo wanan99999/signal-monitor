@@ -237,7 +237,7 @@
 
 
   // ---------------- 提醒日历（data/calendar.json，engine/news_cal.py 生成） ----------------
-  var LVL = { red: "下跌风险", green: "上涨机会" };
+  var LVL = { red: "下跌风险", green: "上涨机会", info: "期指交割日" };
   function hm(ts) { return ts.slice(11, 16); }
   function dayDiffTxt(ann, day) {            // 公告日相对反应日：昨日 / 今日 / 上周五 / M月D日
     var a = new Date(ann + "T00:00:00"), d = new Date(day + "T00:00:00"), n = Math.round((d - a) / 864e5);
@@ -254,14 +254,17 @@
   function dayColor(es) {
     if (es.some(function (e) { return e.color === "red"; })) return "red";
     if (es.some(function (e) { return e.color === "green"; })) return "green";
+    if (es.some(function (e) { return e.color === "info"; })) return "info";
     return "none";
   }
   function whyOf(e, day) {
+    if (e.why_full) return e.why_full;
     var w = e.why || "央行发布：" + e.head.replace(/^(央行|中国人民银行|人民银行)[：:]\s*/, "");
     return dayDiffTxt(e.ts.slice(0, 10), day) + " " + (e.why ? "" : hm(e.ts) + " ") + w;
   }
   function resTxt(e, short) {
     var r = e.res || {};
+    if (e.src === "deliv") return r.sh == null ? "" : short ? "沪 " + fmtR(r.sh) : "当天实际：上证 " + fmtR(r.sh) + " · 深证成指 " + fmtR(r.sz) + " · 创业板指 " + fmtR(r.cy);
     if (e.src === "drop") return r.sh == null ? "" : (short ? "沪 " : "当天实际：沪指 ") + fmtR(r.sh);
     if (r.cy == null) return "";
     return short ? "创 " + fmtR(r.cy) : "当天实际：创业板 " + fmtR(r.cy) + " · 科创50 " + fmtR(r.kc) + " · 沪指 " + fmtR(r.sh);
@@ -284,13 +287,14 @@
       if (!es) { cells.push('<div class="' + cls + '"><span class="dn num">' + i + "</span></div>"); continue; }
       var hot = es.filter(function (e) { return e.alerts.length; }), e0 = (hot.length ? hot : es)[0], body;
       if (c === "none") body = '<span class="lb mute">有公告</span><span class="sc">研究显示无影响</span>';
+      else if (c === "info") body = '<span class="lb">期指交割日</span><span class="sc">仅作信息' + (es.some(function (e) { return e.pending; }) ? "（待确认）" : "") + "</span>";
       else body = '<span class="lb">' + (hot.some(function (e) { return e.color === "red"; }) && hot.some(function (e) { return e.color === "green"; }) ? "多空都有" : LVL[c]) + '</span><span class="sc">' +
-        esc(hot.map(function (e) { return e.alerts.map(function (a) { return a.cell || a.scope.replace("下跌风险", ""); }).join(" · ") + (e.prelim ? "（预判）" : ""); }).join(" / ")) + "</span>";
+        esc(hot.map(function (e) { return e.alerts.map(function (a) { return a.cell || a.scope.replace("下跌风险", ""); }).join(" · ") + (e.prelim ? "（预判）" : "") + (e.pending ? "（待确认）" : ""); }).join(" / ")) + "</span>";
       var rt = resTxt(e0, true), res = rt ? '<span class="rs num">' + rt + "</span>" : "";
       cells.push('<button type="button" class="' + cls + " on c-" + c + '" data-day="' + key + '" aria-label="' + md(key) + " " + (LVL[c] || "有公告") + '"><span class="dn num">' + i + "</span>" + body + res + "</button>");
     }
     // 顶部一句话：今天/接下来的提示；没有就说明现在的行情状态
-    var up = Object.keys(by).filter(function (d) { return d >= today && dayColor(by[d]) !== "none"; }).sort()[0], next;
+    var up = Object.keys(by).filter(function (d) { var c = dayColor(by[d]); return d >= today && (c === "red" || c === "green"); }).sort()[0], next;
     if (up) {
       var ue = by[up].filter(function (e) { return e.alerts.length; })[0], c2 = dayColor(by[up]);
       next = '<button type="button" class="cal-next c-' + c2 + '" data-day="' + up + '"><b>' + (up === today ? "今天" : md(up)) + " " + LVL[c2] + "</b>：" +
@@ -301,7 +305,7 @@
     el.innerHTML = '<div class="cal-h"><h2>提醒日历</h2><div class="cal-nav"><button type="button" data-m="-1" aria-label="上个月">‹</button><span class="num">' + y + "年" + mo + '月</span><button type="button" data-m="1" aria-label="下个月">›</button>' +
       (CALM !== today.slice(0, 7) ? '<button type="button" class="tm" data-m="0">本月</button>' : "") + "</div></div>" + next +
       '<div class="cal-grid"><div class="wk">周一</div><div class="wk">周二</div><div class="wk">周三</div><div class="wk">周四</div><div class="wk">周五</div>' + cells.join("") + "</div>" +
-      '<div class="cal-leg"><span><i class="c-red"></i>研究显示有下跌概率</span><span><i class="c-green"></i>有上涨概率</span><span><i></i>无提示</span><span class="upd">更新于 ' + esc(CAL.updated.slice(5)) + "</span></div>";
+      '<div class="cal-leg"><span><i class="c-red"></i>研究显示有下跌概率</span><span><i class="c-green"></i>有上涨概率</span><span><i class="c-info"></i>仅作信息</span><span><i></i>无提示</span><span class="upd">更新于 ' + esc(CAL.updated.slice(5)) + "</span></div>";
     [].forEach.call(el.querySelectorAll("[data-m]"), function (b) {
       b.addEventListener("click", function () {
         var k = +b.getAttribute("data-m");
@@ -316,16 +320,17 @@
   function calDlg(day) {
     var es = calByDay()[day]; if (!es) return;
     var c = dayColor(es), d = new Date(day + "T00:00:00"), rids = {};
-    var h = ['<div class="cd-h c-' + c + '"><span class="lb">' + (LVL[c] || "有公告 · 无提示") + "</span><h2>" + md(day) + " 周" + WEEK[d.getDay()] + "</h2></div>"];
+    var h = ['<div class="cd-h c-' + c + '"><span class="lb">' + (c === "info" ? "仅作信息" : LVL[c] || "有公告 · 无提示") + "</span><h2>" + md(day) + " 周" + WEEK[d.getDay()] + "</h2></div>"];
     es.forEach(function (e) {
       var why = whyOf(e, day);
       if (e.alerts.length) {
         e.alerts.forEach(function (a) { rids[a.rid] = 1; });
         h.push('<div class="al l-' + e.alerts[0].lvl + '">' + e.alerts.map(function (a) { return "<b>" + esc(a.scope) + "</b>"; }).join("") + "<span>原因：" + esc(why) + "</span></div>");
       }
+      else if (e.color === "info") { rids[e.src] = 1; h.push('<div class="al l-info"><b>股指期货交割日 · 仅作信息</b><span>' + esc(why) + "。研究显示交割日当天偏弱但和普通周五差别不大，不做涨跌提示。</span></div>"); }
       else h.push('<div class="al l-none"><b>不提示</b><span>' + esc(why) + "。公告时创业板处于" + esc(e.st_cy || "—") + "行情，研究显示这种行情下公告对次日没有明显影响。</span></div>");
       if (resTxt(e)) h.push('<div class="act num">' + resTxt(e) + "</div>");
-      if (!e.alerts.length) rids.rr = 1;
+      if (!e.alerts.length && e.color !== "info") rids.rr = 1;
     });
     Object.keys(rids).forEach(function (k) {
       var r = CAL.research[k]; if (!r) return;

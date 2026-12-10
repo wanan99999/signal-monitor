@@ -19,8 +19,11 @@ import news_cal as N
 import data as D
 
 START = pd.Timestamp("2023-01-01")
-IDX = {"sh": "sh000001", "sz": "sz399001", "cy": "sz399006"}
-A_T1 = [{"scope": "交割前一日偏弱（三大指数）", "cell": "交割前一日", "lvl": "high", "rid": "deliv"}]
+IDX = {"sh": "sh000001", "cy": "sz399006", "kc": "sh000688"}
+A_T1 = [{"scope": "上证指数下跌风险", "cell": "沪指偏弱（交割前一日）", "lvl": "high", "rid": "deliv"}]
+A_HOL = [{"scope": "创业板指下跌风险", "cell": "创业板偏弱（短假节前）", "lvl": "high", "rid": "holiday"}]
+A_MON = [{"scope": "上证指数上涨机会", "cell": "沪指偏涨（月初首日）", "lvl": "up", "rid": "month"}]
+SRCS = ("deliv", "holiday", "month")
 
 
 def trade_cal():
@@ -80,6 +83,31 @@ def main():
         if m == 13:
             y, m = y + 1, 1
 
+    # 节前最后一天（只标短假）、月初第一个交易日：只在交易日历已覆盖的范围内
+    cc = cal[(cal >= START) & (cal <= min(last, horizon))]
+    full = cal[cal >= START - pd.Timedelta(days=40)]
+    if full[-1].month == 12 and full[-1].day >= 28:   # 日历只到年底：1月1日一定休市，年末最后一天就是元旦节前
+        full = full.append(pd.DatetimeIndex([pd.Timestamp(full[-1].year + 1, 1, 2)]))
+    for i in range(len(full) - 1):
+        d0, d1 = full[i], full[i + 1]
+        if d0 < START or d0 > horizon or len(pd.bdate_range(d0 + pd.Timedelta(days=1), d1 - pd.Timedelta(days=1))) == 0:
+            continue
+        rng = pd.date_range(d0 + pd.Timedelta(days=1), d1 - pd.Timedelta(days=1))
+        md_ = {(x.month, x.day) for x in rng}
+        gap = (d1 - d0).days - 1
+        if (10, 1) in md_ or (rng[0].month in (1, 2) and gap >= 5 and (1, 1) not in md_):
+            continue                            # 春节、国庆长假：研究里节前不弱，不提示
+        name = "元旦" if (1, 1) in md_ else "劳动节" if (5, 1) in md_ else {4: "清明", 5: "端午", 6: "端午", 9: "中秋"}.get(rng[0].month, "节假日")
+        s0 = d0.strftime("%Y-%m-%d")
+        ev.append({"src": "holiday", "grp": "短假节前", "ts": s0 + " 00:00", "day": s0, "head": name + "节前最后一个交易日",
+                   "why_full": ("%s节前最后一个交易日（%s 至 %s 休市）" % (name, md(rng[0]), md(rng[-1])) if d1 in cal else "%s节前最后一个交易日（%s 起休市）" % (name, md(rng[0]))), "color": "red", "alerts": A_HOL, "pending": False, "res": {}})
+    for d in pd.Series(cc, index=cc).groupby([cc.year, cc.month]).min():
+        if d.day > 10:                          # 月初不在日历里（区间开头）
+            continue
+        s0 = d.strftime("%Y-%m-%d")
+        ev.append({"src": "month", "grp": "月初首日", "ts": s0 + " 00:00", "day": s0, "head": "%d月第一个交易日" % d.month,
+                   "why_full": "%d月第一个交易日" % d.month, "color": "green", "alerts": A_MON, "pending": False, "res": {}})
+
     # 已过去的日子：核对确实是交易日 + 补实际涨跌
     closes = {k: N.kline(c, 1000) for k, c in IDX.items()}
     today = pd.Timestamp(now.date())
@@ -103,12 +131,12 @@ def main():
         N.log("交割日核对：这些日子在指数日线里不是交易日，请检查", bad)
 
     old = json.load(open(N.OUT, encoding="utf-8"))
-    prev = {(e["grp"], e["day"]) for e in old["events"] if e.get("src") == "deliv"}
+    prev = {(e["grp"], e["day"]) for e in old["events"] if e.get("src") in SRCS}
     cur = {(e["grp"], e["day"]) for e in ev}
     if prev and prev != cur:
         N.log("交割日有变化：新增", sorted(cur - prev), "去掉", sorted(prev - cur))
     sig = json.dumps(old, sort_keys=True, ensure_ascii=False)
-    old["events"] = sorted([e for e in old["events"] if e.get("src") != "deliv"] + ev, key=lambda e: e["ts"])
+    old["events"] = sorted([e for e in old["events"] if e.get("src") not in SRCS] + ev, key=lambda e: e["ts"])
     old["research"] = N.RESEARCH
     old["deliv_check"] = {"cal_last": last.strftime("%Y-%m-%d"), "cal_fresh": fresh, "bad": bad}
     if json.dumps(old, sort_keys=True, ensure_ascii=False) == sig:

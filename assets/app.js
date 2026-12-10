@@ -264,7 +264,11 @@
   }
   function resTxt(e, short) {
     var r = e.res || {};
-    if (e.src === "deliv") return r.sh == null ? "" : short ? "沪 " + fmtR(r.sh) : "当天实际：上证 " + fmtR(r.sh) + " · 深证成指 " + fmtR(r.sz) + " · 创业板指 " + fmtR(r.cy);
+    if (e.src === "deliv" || e.src === "holiday" || e.src === "month") {
+      if (r.sh == null) return "";
+      var k = e.alerts.length && /创业板/.test(e.alerts[0].scope) ? ["创 ", r.cy] : ["沪 ", r.sh];
+      return short ? k[0] + fmtR(k[1]) : "当天实际：上证 " + fmtR(r.sh) + " · 创业板指 " + fmtR(r.cy) + " · 科创50 " + fmtR(r.kc);
+    }
     if (e.src === "drop") return r.sh == null ? "" : (short ? "沪 " : "当天实际：沪指 ") + fmtR(r.sh);
     if (r.cy == null) return "";
     return short ? "创 " + fmtR(r.cy) : "当天实际：创业板 " + fmtR(r.cy) + " · 科创50 " + fmtR(r.kc) + " · 沪指 " + fmtR(r.sh);

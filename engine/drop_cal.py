@@ -16,7 +16,7 @@ import news_cal as N
 
 TH = -2.0           # 研究口径：收盘跌幅 ≥ 2%
 CODE = "sh000001"
-ALERTS_UP = [{"scope": "大跌后反弹机会（沪指）", "cell": "沪指大跌后反弹", "lvl": "up", "rid": "drop"}]
+ALERTS_UP = [{"scope": "上证指数反弹机会", "cell": "沪指大跌后反弹", "lvl": "up", "rid": "drop"}]
 
 
 def ev(day, nxt, chg, prelim, res=None):

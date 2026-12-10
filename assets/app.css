@@ -286,3 +286,73 @@ dialog h2 { margin: 0 0 12px; font-size: 16px }
 .cal-grid .cd.c-info .lb{white-space:normal;line-height:1.25}
 :root{--ink-3:#666d77}
 .row .cd{min-height:0;border:0;background:none;padding:0;display:inline;border-radius:0}
+
+/* ===== 2026-12-09 仿「收盘复盘」网站风格 ===== */
+:root{
+  --bg:#f4f1ea; --surface:#fffdf8; --surface-2:#f8f4ec; --ink:#16181d; --ink-2:#4a4e57; --ink-3:#6f727a;
+  --rule:#e4ddcf; --chip:#efe9dd; --accent:#1f4f9a; --accent-bg:rgba(31,79,154,.09);
+  --navy:#182c4f; --navy-ink:#f5f3ee;
+  --buy:#d1352f; --buy-bg:rgba(209,53,47,.09); --sell:#0d9152; --sell-bg:rgba(13,145,82,.10);
+  --c-dividend:#0d9152; --c-trend:#1f4f9a; --c-mine:#7a4fb8;
+  --shadow:0 1px 0 rgba(22,24,29,.04),0 8px 24px -16px rgba(22,24,29,.18);
+  --f-display:"Noto Serif SC","Songti SC","SimSun",serif;
+  --f-body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --f-num:"Barlow Semi Condensed","Noto Sans SC",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1216; --surface:#161a20; --surface-2:#1b2027; --ink:#eceae4; --ink-2:#b7b9bf; --ink-3:#8f939b; --rule:#2a2f37; --chip:#20252c;
+  --accent:#86aef0; --accent-bg:rgba(134,174,240,.12); --navy:#0b1526; --navy-ink:#eceae4;
+  --buy:#ff5f58; --buy-bg:rgba(255,95,88,.12); --sell:#2fc27f; --sell-bg:rgba(47,194,127,.12); --shadow:none}}
+body{line-height:1.7}
+.num{font-family:var(--f-num);letter-spacing:.01em}
+
+/* 顶栏：深蓝报头 */
+.top{background:var(--navy);border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.bar{padding:12px 16px}
+.brand{color:var(--navy-ink);font-weight:900;font-size:20px;letter-spacing:.08em;gap:10px}
+.mark{width:10px;height:10px;border-radius:2px;background:linear-gradient(135deg,var(--buy) 50%,var(--sell) 50%)}
+.status{color:rgba(245,243,238,.7)}
+.ghost{background:var(--navy-ink);color:var(--navy);border:0;border-radius:999px;padding:6px 14px;font-weight:600}
+.ghost:hover{color:var(--navy);filter:brightness(.95)}
+
+/* 头条 */
+.wrap{padding-top:22px;gap:24px}
+.hero{gap:12px;padding-bottom:18px;border-bottom:2px solid var(--ink)}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);letter-spacing:.03em}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--ink-3);box-shadow:0 0 0 4px var(--chip)}
+.eyebrow .dot.live{background:var(--buy);box-shadow:0 0 0 4px var(--buy-bg)}
+.hero h1{font-family:var(--f-display);font-weight:900;font-size:clamp(30px,7vw,44px);line-height:1.2;margin:0;letter-spacing:.01em}
+.hero h1.act{color:var(--buy)}
+.hero p{font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:none;border:0;box-shadow:none;border-radius:0;margin-top:4px}
+.stat{padding:0 14px;background:none;border:0;box-shadow:none}
+.stat:first-child{padding-left:0}
+.stat+.stat{border-left:1px solid var(--rule)}
+.stat .k{font-size:12.5px;color:var(--ink-3)}
+.stat .v{font-family:var(--f-num);font-size:34px;font-weight:700;line-height:1.15}
+.stat .v small{font-family:var(--f-body)}
+
+/* 卡片统一：纸色 + 暖色细边 */
+.cal,.card,.panel{background:var(--surface);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow)}
+.cal-h h2,.sec-h h2{font-family:var(--f-display);font-weight:700;letter-spacing:.02em}
+.cal-h h2{font-size:20px}
+.cal-nav button{background:var(--surface);border-color:var(--rule)}
+.cal-nav span{font-family:var(--f-num);font-size:15px;font-weight:600}
+.cal-grid .cd{background:var(--surface-2)}
+.cal-grid .cd .dn{font-family:var(--f-num);font-size:13.5px;font-weight:600}
+.cal-grid .cd.today{background:var(--accent-bg)}
+.cal-grid .cd.today .dn{background:var(--navy);color:var(--navy-ink)}
+.cal-grid .cd .rs{font-family:var(--f-num);font-size:12px}
+.wk{font-size:12px}
+
+/* 分类 */
+.sec-h h2{font-size:21px}
+.sec-h .n{font-family:var(--f-num);font-weight:600;font-size:15px}
+.tag{background:var(--chip);border-radius:999px;padding:1px 10px}
+.card h3{font-family:var(--f-display);font-weight:700;font-size:18px}
+.card-meta{font-family:var(--f-body)}
+.card-sig .sig{font-family:var(--f-body)}
+.card-sig .sig b{font-family:var(--f-num);font-size:15px}
+.card-sig .sig.on{border-radius:999px}
+.card-sig .hold{font-size:13px}
+.foot{border-top:1px solid var(--rule)}

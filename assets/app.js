@@ -110,9 +110,11 @@
     var when = j.mode === "intraday"
       ? "按 " + j.quote_time + " 的价格估算今天 14:50 该做的操作，收盘后 15:35 用收盘价再核对一次。"
       : "已用收盘价复核今天的操作；下一个交易日 " + md(j.next_trade_day) + " 14:30 出新的盘中提示。";
-    var h = ['<section class="hero"><div class="hero-t"><h1>' + md(j.date) + " 周" + WEEK[d.getDay()] + '</h1><span class="pill' + (j.mode === "intraday" ? " live" : "") +
-      '"><span class="dot"></span>' + modeTxt() + " · 行情 " + j.quote_time + "</span></div>",
-      "<p>" + (shown.length ? (act ? "你关注的 " + shown.length + " 个策略里，<b>" + act + " 个今天要操作</b>。" : "你关注的 " + shown.length + " 个策略<b>今天都不用操作</b>。") : "") + when + "</p>",
+    var head = shown.length ? (act ? act + " 个策略今天要操作" : "今天都不用操作") : "还没选择策略";
+    var h = ['<section class="hero"><div class="eyebrow"><span class="dot' + (j.mode === "intraday" ? " live" : "") + '"></span>' + modeTxt() + " · " +
+      j.date.slice(0, 4) + " 年 " + (+j.date.slice(5, 7)) + " 月 " + (+j.date.slice(8, 10)) + " 日 · 周" + WEEK[d.getDay()] + " · 行情 " + j.quote_time + "</div>",
+      '<h1 class="' + (act ? "act" : "") + '">' + head + "</h1>",
+      "<p>" + (shown.length ? "你关注的 " + shown.length + " 个策略。" : "") + when + "</p>",
       '<div class="stats"><div class="stat"><div class="k">今天要买入</div><div class="v num buy">' + nb + '<small>笔</small></div></div>' +
       '<div class="stat"><div class="k">今天要卖出</div><div class="v num sell">' + ns + '<small>笔</small></div></div>' +
       '<div class="stat"><div class="k">下个交易日</div><div class="v num">' + +j.next_trade_day.slice(5, 7) + "/" + +j.next_trade_day.slice(8, 10) + "</div></div></div></section>", '<section class="cal" id="cal" aria-label="提醒日历"></section>', banners()];

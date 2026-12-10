@@ -6,12 +6,15 @@
 <title>策略信号</title>
 <meta name="description" content="每个交易日 14:30 和收盘后，提示所选策略今天该买、该卖还是不动">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a78d6'/%3E%3Cpath d='M7 21l6-6 4 4 8-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/app.css?v=11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700;900&display=swap">
+<link rel="stylesheet" href="assets/app.css?v=12">
 </head>
 <body>
 <header class="top">
   <div class="bar">
-    <a class="brand" href="#/"><span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 21l6-6 4 4 8-9" /></svg></span>策略信号</a>
+    <a class="brand" href="#/"><span class="mark" aria-hidden="true"></span>策略信号</a>
     <span class="status" id="status"></span>
     <button class="ghost" id="pickBtn" type="button" aria-haspopup="dialog">选择策略</button>
   </div>
@@ -33,6 +36,6 @@
   <div id="calBody"></div>
 </dialog>
 <div id="tip" class="tip" hidden></div>
-<script src="assets/app.js?v=15"></script>
+<script src="assets/app.js?v=16"></script>
 </body>
 </html>

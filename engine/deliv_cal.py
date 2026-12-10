@@ -21,7 +21,7 @@ import data as D
 START = pd.Timestamp("2023-01-01")
 IDX = {"sh": "sh000001", "cy": "sz399006", "kc": "sh000680"}
 A_T1 = [{"scope": "上证指数下跌风险", "cell": "沪指偏弱（交割前一日）", "lvl": "high", "rid": "deliv"}]
-SRCS = ("deliv", "holiday", "month")   # holiday / month 规则已撤下（研究确认后再加），留在这里是为了清掉旧数据
+SRCS = ("deliv",)
 
 
 def trade_cal():

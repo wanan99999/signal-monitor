@@ -12,6 +12,7 @@
 """
 import os, re, sys, json, time, hashlib, argparse, subprocess, datetime as dt, urllib.request
 import pandas as pd
+import gitsync
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -247,6 +248,8 @@ def main():
     ap.add_argument("--no-push", action="store_true")
     ap.add_argument("--pages", type=int, default=2)
     a = ap.parse_args()
+    if not a.no_push:
+        gitsync.catch_up(lambda *x: log(*x))   # 上次没推上去的先补推
     now = dt.datetime.now(BJ).replace(tzinfo=None)
 
     old = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else None
@@ -335,13 +338,7 @@ def push(msg):
     r = g("commit", "-m", msg, "--", "data/calendar.json")
     if "nothing to commit" in (r.stdout + r.stderr) or r.returncode != 0:
         log("没有提交：", (r.stdout + r.stderr)[-200:]); return
-    for i in range(4):
-        r = g("push")
-        if r.returncode == 0:
-            log("已推送：%s" % msg); return
-        g("pull", "--rebase", "--autostash")
-        time.sleep(5)
-    log("推送失败：%s" % r.stderr[-300:])
+    gitsync.push_retry(lambda *x: log(*x), msg)   # 失败会等着重试约 8 分钟，再不行下次运行补推
 
 
 if __name__ == "__main__":

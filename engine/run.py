@@ -20,6 +20,7 @@ import prep
 import strategies as S
 import combo2 as C2
 import cloud
+import gitsync
 
 ROOT = D.ROOT
 OUT = os.path.join(ROOT, "data")
@@ -128,6 +129,8 @@ def main():
     ap.add_argument("--no-push", action="store_true")
     ap.add_argument("--date", help="补跑某天的收盘（仅当行情还停在那天时，如次日开盘前）")
     a = ap.parse_args()
+    if not a.no_push:
+        gitsync.catch_up(D.log)      # 上次没推上去的先补推
     now = D.bj_now()
     if a.date:
         now = pd.Timestamp(a.date + " 15:40").to_pydatetime()
@@ -273,12 +276,7 @@ def push(msg):
     r = g("commit", "-m", msg)
     if "nothing to commit" in (r.stdout + r.stderr):
         return
-    for i in range(3):
-        r = g("push")
-        if r.returncode == 0:
-            D.log("已推送：%s" % msg); return
-        g("pull", "--rebase")
-    D.log("推送失败：%s" % r.stderr[-300:])
+    gitsync.push_retry(D.log, msg)   # 失败会等着重试约 8 分钟，再不行下次运行补推
 
 
 if __name__ == "__main__":

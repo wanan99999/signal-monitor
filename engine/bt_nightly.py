@@ -15,6 +15,7 @@ import data as D
 import prep
 import combo2 as C2
 import cloud
+import gitsync
 
 ROOT = D.ROOT
 BT = os.path.join(D.CACHE, "bt")
@@ -116,14 +117,10 @@ def cfg_hash(cfg):
 
 
 def push(msg, files=("data/combos/results.json", "data/lib_returns.json")):
-    for i in range(4):
-        r = subprocess.run(["git", "add"] + [f for f in files if os.path.exists(os.path.join(ROOT, f))], cwd=ROOT, capture_output=True, text=True)
-        r = subprocess.run(["git", "commit", "-m", msg], cwd=ROOT, capture_output=True, text=True)
-        r = subprocess.run(["git", "push"], cwd=ROOT, capture_output=True, text=True)
-        if r.returncode == 0:
-            D.log("已推送：%s" % msg); return True
-        time.sleep(10 * (i + 1))
-    D.log("推送失败：%s" % r.stderr[-300:]); return False
+    gitsync.wait_lock()
+    subprocess.run(["git", "add"] + [f for f in files if os.path.exists(os.path.join(ROOT, f))], cwd=ROOT, capture_output=True, text=True)
+    subprocess.run(["git", "commit", "-m", msg], cwd=ROOT, capture_output=True, text=True)
+    return gitsync.push_retry(D.log, msg)   # 失败会等着重试约 8 分钟，再不行下次运行补推
 
 
 def main():

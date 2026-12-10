@@ -287,7 +287,7 @@
       if (!es) { cells.push('<div class="' + cls + '"><span class="dn num">' + i + "</span></div>"); continue; }
       var hot = es.filter(function (e) { return e.alerts.length; }), e0 = (hot.length ? hot : es)[0], body;
       if (c === "none") body = '<span class="lb mute">有公告</span><span class="sc">研究显示无影响</span>';
-      else if (c === "info") body = '<span class="lb">期指交割日</span><span class="sc">仅作信息' + (es.some(function (e) { return e.pending; }) ? "（待确认）" : "") + "</span>";
+      else if (c === "info") body = '<span class="lb">期指交割日</span><span class="sc">信息提示' + (es.some(function (e) { return e.pending; }) ? "（待确认）" : "") + "</span>";
       else body = '<span class="lb">' + (hot.some(function (e) { return e.color === "red"; }) && hot.some(function (e) { return e.color === "green"; }) ? "多空都有" : LVL[c]) + '</span><span class="sc">' +
         esc(hot.map(function (e) { return e.alerts.map(function (a) { return a.cell || a.scope.replace("下跌风险", ""); }).join(" · ") + (e.prelim ? "（预判）" : "") + (e.pending ? "（待确认）" : ""); }).join(" / ")) + "</span>";
       var rt = resTxt(e0, true), res = rt ? '<span class="rs num">' + rt + "</span>" : "";
@@ -305,7 +305,7 @@
     el.innerHTML = '<div class="cal-h"><h2>提醒日历</h2><div class="cal-nav"><button type="button" data-m="-1" aria-label="上个月">‹</button><span class="num">' + y + "年" + mo + '月</span><button type="button" data-m="1" aria-label="下个月">›</button>' +
       (CALM !== today.slice(0, 7) ? '<button type="button" class="tm" data-m="0">本月</button>' : "") + "</div></div>" + next +
       '<div class="cal-grid"><div class="wk">周一</div><div class="wk">周二</div><div class="wk">周三</div><div class="wk">周四</div><div class="wk">周五</div>' + cells.join("") + "</div>" +
-      '<div class="cal-leg"><span><i class="c-red"></i>研究显示有下跌概率</span><span><i class="c-green"></i>有上涨概率</span><span><i class="c-info"></i>仅作信息</span><span><i></i>无提示</span><span class="upd">更新于 ' + esc(CAL.updated.slice(5)) + "</span></div>";
+      '<div class="cal-leg"><span><i class="c-red"></i>研究显示有下跌概率</span><span><i class="c-green"></i>有上涨概率</span><span><i class="c-info"></i>信息提示</span><span><i></i>无提示</span><span class="upd">更新于 ' + esc(CAL.updated.slice(5)) + "</span></div>";
     [].forEach.call(el.querySelectorAll("[data-m]"), function (b) {
       b.addEventListener("click", function () {
         var k = +b.getAttribute("data-m");
@@ -320,14 +320,14 @@
   function calDlg(day) {
     var es = calByDay()[day]; if (!es) return;
     var c = dayColor(es), d = new Date(day + "T00:00:00"), rids = {};
-    var h = ['<div class="cd-h c-' + c + '"><span class="lb">' + (c === "info" ? "仅作信息" : LVL[c] || "有公告 · 无提示") + "</span><h2>" + md(day) + " 周" + WEEK[d.getDay()] + "</h2></div>"];
+    var h = ['<div class="cd-h c-' + c + '"><span class="lb">' + (c === "info" ? "信息提示" : LVL[c] || "有公告 · 无提示") + "</span><h2>" + md(day) + " 周" + WEEK[d.getDay()] + "</h2></div>"];
     es.forEach(function (e) {
       var why = whyOf(e, day);
       if (e.alerts.length) {
         e.alerts.forEach(function (a) { rids[a.rid] = 1; });
         h.push('<div class="al l-' + e.alerts[0].lvl + '">' + e.alerts.map(function (a) { return "<b>" + esc(a.scope) + "</b>"; }).join("") + "<span>原因：" + esc(why) + "</span></div>");
       }
-      else if (e.color === "info") { rids[e.src] = 1; h.push('<div class="al l-info"><b>股指期货交割日 · 仅作信息</b><span>' + esc(why) + "。研究显示交割日当天偏弱但和普通周五差别不大，不做涨跌提示。</span></div>"); }
+      else if (e.color === "info") { rids[e.src] = 1; h.push('<div class="al l-info"><b>股指期货交割日 · 信息提示</b><span>' + esc(why) + "。研究显示交割日当天偏弱但和普通周五差别不大，不做涨跌提示。</span></div>"); }
       else h.push('<div class="al l-none"><b>不提示</b><span>' + esc(why) + "。公告时创业板处于" + esc(e.st_cy || "—") + "行情，研究显示这种行情下公告对次日没有明显影响。</span></div>");
       if (resTxt(e)) h.push('<div class="act num">' + resTxt(e) + "</div>");
       if (!e.alerts.length && e.color !== "info") rids.rr = 1;

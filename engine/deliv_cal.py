@@ -19,7 +19,7 @@ import news_cal as N
 import data as D
 
 START = pd.Timestamp("2023-01-01")
-IDX = {"sh": "sh000001", "cy": "sz399006", "kc": "sh000688"}
+IDX = {"sh": "sh000001", "cy": "sz399006", "kc": "sh000680"}
 A_T1 = [{"scope": "上证指数下跌风险", "cell": "沪指偏弱（交割前一日）", "lvl": "high", "rid": "deliv"}]
 A_HOL = [{"scope": "创业板指下跌风险", "cell": "创业板偏弱（短假节前）", "lvl": "high", "rid": "holiday"}]
 A_MON = [{"scope": "上证指数上涨机会", "cell": "沪指偏涨（月初首日）", "lvl": "up", "rid": "month"}]

@@ -7,7 +7,7 @@
 研究依据：理论研究「央行逆回购公告与次日行情」（D:\\theory-research\\research\\reverse-repo）。
   - 只看两类公告：逆回购预告（买断式 / 7 天，「X月X日开展」）和买断式月度结果；每天早上的日常操作不算。
   - 公告当天收盘时创业板处在下跌趋势（收盘 < MA60 且 MA60 比 20 天前低）→ 反应日标红：
-    创业板 / 科创50 大跌风险 + 整体（沪指）偏弱。上涨、震荡行情里研究没发现影响 → 只记「有公告」不标色。
+    创业板 / 科创综指大跌风险 + 整体（沪指）偏弱。上涨、震荡行情里研究没发现影响 → 只记「有公告」不标色。
   - 下面的分类函数 head()/kind() 抄自研究目录 cls_events.py，改那边时这里也要改。
 """
 import os, re, sys, json, time, hashlib, argparse, subprocess, datetime as dt, urllib.request
@@ -20,14 +20,14 @@ LOG = os.path.join(ROOT, "cache", "news.log")
 SEED = r"D:\theory-research\research\reverse-repo\cls_results.json"   # 研究里已整理好的历史公告（首次运行导入）
 REPORT = "https://wanan99999.github.io/theory-research/reports/reverse-repo.html"
 BJ = dt.timezone(dt.timedelta(hours=8))
-IDX = {"cy": "sz399006", "kc": "sh000688", "sh": "sh000001"}
+IDX = {"cy": "sz399006", "kc": "sh000680", "sh": "sh000001"}
 
 RESEARCH = {
     "rr": {
         "title": "央行逆回购公告与次日行情",
         "url": REPORT,
         "concl": [
-            "<mark>下跌趋势里</mark>，央行收盘后宣布逆回购，<mark>第二天创业板、科创50 容易大跌</mark>，沪指也偏弱。",
+            "<mark>下跌趋势里</mark>，央行收盘后宣布逆回购，<mark>第二天创业板、科创综指容易大跌</mark>，沪指也偏弱。",
             "<mark>上涨、震荡行情里没有这个规律</mark>，第二天反而偏涨。",
             "<mark>上证50 基本不受影响</mark>，越偏成长、小盘的指数反应越大。",
             "净投放<mark>加量</mark>（新做的比到期的多）时更容易跌；金额大小、星期几没有影响。",
@@ -35,7 +35,7 @@ RESEARCH = {
         "stats": [
             {"k": "创业板 次日平均", "v": "-2.00%", "s": "其他日子 -0.35%"},
             {"k": "创业板 次日大跌概率", "v": "75%", "s": "其他日子 39%（跌超 1%）"},
-            {"k": "科创50 次日平均", "v": "-1.57%", "s": "大跌概率 63%"},
+            {"k": "科创综指次日平均", "v": "-2.17%", "s": "大跌概率 62%"},
             {"k": "沪指 次日平均", "v": "-0.86%", "s": "下跌概率 75%"},
         ],
         "src": "2026-09 至 2026-12-08 创业板处于下跌趋势时的 8 次公告次日，对比同期 57 个其他交易日；公告时间来自财联社电报，指数日线来自新浪/腾讯。",
@@ -59,7 +59,7 @@ RESEARCH = {
         "title": "节前持币过节、节后红包行情，真的存在吗？",
         "url": "https://wanan99999.github.io/theory-research/reports/holiday-effect.html",
         "concl": [
-            "<mark>短假</mark>（元旦、清明、劳动节、端午、中秋）<mark>节前最后一天创业板指明显偏弱</mark>，上证指数也偏弱，<mark>跌多涨少</mark>；科创50 不明显。",
+            "<mark>短假</mark>（元旦、清明、劳动节、端午、中秋）<mark>节前最后一天创业板指明显偏弱</mark>，上证指数也偏弱，<mark>跌多涨少</mark>；科创综指不明显。",
             "<mark>长假（春节、国庆）节前不弱，前后反而偏涨</mark>。",
             "节后第一天<mark>略偏涨</mark>，但不明显，<mark>「红包行情」证据不足</mark>。",
         ],
@@ -76,7 +76,7 @@ RESEARCH = {
         "url": "https://wanan99999.github.io/theory-research/reports/month-end.html",
         "concl": [
             "<mark>月末、季末资金紧张导致股市下跌</mark>的说法<mark>不成立</mark>。",
-            "<mark>月初第一个交易日上证指数明显偏涨</mark>，上涨的股票更多，<mark>2015 年以来一直如此</mark>；创业板指、科创50 没有这个规律。",
+            "<mark>月初第一个交易日上证指数明显偏涨</mark>，上涨的股票更多，<mark>2015 年以来一直如此</mark>；创业板指、科创综指没有这个规律。",
             "强势只在月初<mark>第一天</mark>，第二天起回到平时。",
         ],
         "stats": [
@@ -91,7 +91,7 @@ RESEARCH = {
         "title": "股指期货、期权交割日，股市会跌吗？",
         "url": "https://wanan99999.github.io/theory-research/reports/delivery-day.html",
         "concl": [
-            "股指期货交割日<mark>前一天上证指数明显偏弱</mark>，<mark>跌多涨少</mark>的家数也更多；创业板指方向一致但较弱，<mark>科创50 不明显</mark>。",
+            "股指期货交割日<mark>前一天上证指数明显偏弱</mark>，<mark>跌多涨少</mark>的家数也更多；创业板指方向一致但较弱，<mark>科创综指不明显</mark>。",
             "交割日<mark>当天也偏弱</mark>，上证更容易大跌，但和普通周五比差别不大。",
             "交割之后几天<mark>偏强</mark>，弱势<mark>不会延续</mark>。",
             "这个现象<mark>2023 年以后才出现</mark>，2015~2022 年没有。",
@@ -106,7 +106,7 @@ RESEARCH = {
     },
 }
 ALERTS_DOWN = [
-    {"scope": "创业板指、科创50 大跌风险", "cell": "创业板·科创大跌", "lvl": "high", "rid": "rr"},
+    {"scope": "创业板指、科创综指大跌风险", "cell": "创业板·科创大跌", "lvl": "high", "rid": "rr"},
     {"scope": "上证指数下跌风险", "cell": "沪指偏弱", "lvl": "mid", "rid": "rr"},
 ]
 
@@ -217,6 +217,10 @@ def kline(code, n=320):
     try:
         u = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=%s,day,,,%d,qfq" % (code, n)
         rows = json.loads(get(u))["data"][code]["day"]
+        if code == "sh000680" and len(rows) < n:      # 科创综指：腾讯只有 2025-01-20 发布后的数据，更早的用新浪回溯数据
+            import akshare as ak
+            d = ak.stock_zh_index_daily(symbol=code).tail(n)
+            return pd.Series(d.close.astype(float).values, index=pd.to_datetime(d.date)).sort_index()
         return pd.Series({pd.Timestamp(r[0]): float(r[2]) for r in rows}).sort_index()
     except Exception as e:
         log("指数日线失败", code, e)
@@ -249,7 +253,7 @@ def seed_events():
     ev = []
     for e in S["events"]:
         ev.append({"ts": e["ts"], "head": e["head"], "grp": e["grp"], "day": e["day"], "seg": "盘后" if e["ts"][11:] >= "15:00" else "盘前",
-                   "st_cy": e.get("st_cy"), "res": {"cy": e.get("sz399006"), "kc": e.get("sh000688"), "sh": e.get("sh000001")}})
+                   "st_cy": e.get("st_cy"), "res": {"cy": e.get("sz399006"), "kc": e.get("sh000680"), "sh": e.get("sh000001")}})
     return ev
 
 

@@ -1,5 +1,5 @@
 {
-"updated": "2026-12-11 18:30",
+"updated": "2026-12-11 21:00",
 "state": {
 "cy": "下行",
 "kc": "下行",
@@ -5636,10 +5636,5 @@
 "pending": true,
 "res": {}
 }
-],
-"holiday_check": {
-"cal_last": "2026-12-31",
-"cal_fresh": true,
-"bad": []
-}
+]
 }

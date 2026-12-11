@@ -356,3 +356,17 @@ body{line-height:1.7}
 .card-sig .sig.on{border-radius:999px}
 .card-sig .hold{font-size:13px}
 .foot{border-top:1px solid var(--rule)}
+
+/* 2026-12-11 手机上也显示日历格子里的灰字（偏弱原因），原来 560px 以下被隐藏；字号缩小、允许换行 */
+@media (max-width:560px){
+  .cal-grid .cd .sc{display:block;font-size:10.5px;line-height:1.25;white-space:normal;overflow:visible;text-overflow:clip;word-break:break-all;margin-top:1px}
+  .cal-grid .cd{min-height:66px}
+}
+.cd .sc .sr,.cd .sc .pp{font-style:normal;font-weight:inherit}
+@media (max-width:560px){
+  .cal-grid .cd{padding:5px 4px}
+  .cal-grid .cd .sc{font-size:10px;letter-spacing:-.02em;word-break:normal}
+  .cal-grid .cd .sc .sr{display:block;color:var(--ink-3)}
+  .cal-grid .cd .sc .pp{display:none}
+  .cal-grid .cd .rs{font-size:10.5px;white-space:nowrap;letter-spacing:-.02em}
+}

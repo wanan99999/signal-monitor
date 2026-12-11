@@ -295,7 +295,7 @@
       if (c === "none") body = '<span class="lb mute">有公告</span><span class="sc">研究显示无影响</span>';
       else if (c === "info") body = '<span class="lb">期指交割日</span><span class="sc">信息提示' + (es.some(function (e) { return e.pending; }) ? "（待确认）" : "") + "</span>";
       else body = '<span class="lb">' + (hot.some(function (e) { return e.color === "red"; }) && hot.some(function (e) { return e.color === "green"; }) ? "多空都有" : LVL[c]) + '</span><span class="sc">' +
-        esc(hot.map(function (e) { return e.alerts.map(function (a) { return a.cell != null ? a.cell : a.scope.replace("下跌风险", ""); }).filter(Boolean).join(" · ") + (e.prelim ? "（预判）" : "") + (e.pending ? "（待确认）" : ""); }).join(" / ")) + "</span>";
+        esc(hot.map(function (e) { return e.alerts.map(function (a) { return a.cell != null ? a.cell : a.scope.replace("下跌风险", ""); }).filter(Boolean).join(" · ") + (e.prelim ? "（预判）" : "") + (e.pending ? "（待确认）" : ""); }).join(" / ")).replace(/（([^（）]*)）/g, '<i class="sr"><b class="pp">（</b>$1<b class="pp">）</b></i>') + "</span>";
       var rt = resTxt(e0, true), res = rt ? '<span class="rs num">' + rt + "</span>" : "";
       cells.push('<button type="button" class="' + cls + " on c-" + c + '" data-day="' + key + '" aria-label="' + md(key) + " " + (LVL[c] || "有公告") + '"><span class="dn num">' + i + "</span>" + body + res + "</button>");
     }

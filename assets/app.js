@@ -253,10 +253,67 @@
     if (n <= 3 && a.getDay() === 5) return "上周五";
     return md(ann);
   }
+  // 提醒事项（每条判断规则一项）；关闭的存在本机 localStorage，不出现在日历、顶部提示和详情里
+  var RULES = {
+    deliv: { name: "股指期货交割前一日", rk: "deliv" },
+    fomc: { name: "美联储议息次日", rk: "fomc" },
+    fomc2: { name: "美联储议息再下一日（上涨行情中）", rk: "fomc" },
+    holiday: { name: "短假期节前最后一天", rk: "holiday" },
+    rr: { name: "央行逆回购公告次日", rk: "rr" },
+    drop: { name: "上证跳空低开、大跌后", rk: "drop" },
+    deliv0: { name: "股指期货交割日", rk: "deliv" }
+  };
+  var OFFK = "sig-cal-off";
+  function ruleKey(e) { if (e.src === "deliv") return e.color === "info" ? "deliv0" : "deliv"; return e.src || "rr"; }
+  function calOff() { try { return JSON.parse(localStorage.getItem(OFFK)) || []; } catch (x) { return []; } }
+  function setCalOff(a) { try { localStorage.setItem(OFFK, JSON.stringify(a)); } catch (x) {} }
   function calByDay() {
-    var m = {};
-    (CAL ? CAL.events : []).forEach(function (e) { (m[e.day] = m[e.day] || []).push(e); });
+    var m = {}, off = calOff();
+    (CAL ? CAL.events : []).forEach(function (e) { if (off.indexOf(ruleKey(e)) < 0) (m[e.day] = m[e.day] || []).push(e); });
     return m;
+  }
+  function ruleList() {                       // 从日历数据汇总出每一项提醒：颜色、格子文字、下次日期
+    var today = ymd(bjNow()), r = {};
+    (CAL ? CAL.events : []).forEach(function (e) {
+      var k = ruleKey(e), o = r[k] || (r[k] = { k: k, color: "none", cell: "", next: null, n: 0 });
+      if (e.color === "red" || e.color === "green" || (e.color === "info" && o.color === "none")) o.color = e.color;
+      var c = e.alerts.map(function (a) { return a.cell; }).filter(Boolean)[0]; if (c && !o.cell) o.cell = c;
+      if (e.color !== "none" && e.day >= today && (!o.next || e.day < o.next)) o.next = e.day;
+      if (e.color !== "none") o.n++;
+    });
+    var order = Object.keys(RULES);
+    return Object.keys(r).map(function (k) { return r[k]; }).filter(function (o) { return o.color !== "none"; })
+      .sort(function (a, b) { return (order.indexOf(a.k) + 99 * (order.indexOf(a.k) < 0)) - (order.indexOf(b.k) + 99 * (order.indexOf(b.k) < 0)); });
+  }
+  var GEAR = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  function ruleDlg() {
+    var off = calOff(), L = ruleList(), G = [["red", "下跌风险"], ["green", "上涨机会"], ["info", "信息提示"]];
+    var on = L.filter(function (o) { return off.indexOf(o.k) < 0; }).length;
+    var h = ['<h2>管理提醒事项</h2><p class="rd-sub">共 ' + L.length + " 项，已开启 " + on + " 项。关掉的提醒不会出现在日历、顶部提示和详情里；设置只保存在这台设备上。</p>"];
+    G.forEach(function (g) {
+      var xs = L.filter(function (o) { return o.color === g[0]; }); if (!xs.length) return;
+      h.push('<div class="rg-h"><i class="c-' + g[0] + '"></i>' + g[1] + " · " + xs.length + " 项</div>");
+      xs.forEach(function (o) {
+        var m = RULES[o.k] || {}, r = CAL.research[m.rk || o.k];
+        h.push('<div class="rule' + (off.indexOf(o.k) >= 0 ? " is-off" : "") + '"><label class="rl-main" for="rs-' + o.k + '"><b>' + esc(m.name || o.k) + "</b><small>" +
+          (o.cell ? "日历显示「" + esc(o.cell) + "」 · " : "") + (o.next ? "下次 " + md(o.next) : "近期没有") + "</small></label>" +
+          (r ? '<a class="rl-src" href="' + r.url + '" target="_blank" rel="noopener" title="' + esc(r.title) + '">研究 ↗</a>' : "") +
+          '<input type="checkbox" class="sw" role="switch" id="rs-' + o.k + '" data-k="' + o.k + '"' + (off.indexOf(o.k) < 0 ? " checked" : "") + ' aria-label="' + esc(m.name || o.k) + '"></div>');
+      });
+    });
+    h.push('<div class="rd-act"><button type="button" class="ghost" id="ruleAll">全部开启</button><button type="button" class="primary" id="ruleOk">完成</button></div>');
+    $("ruleBody").innerHTML = h.join("");
+    [].forEach.call($("ruleBody").querySelectorAll(".sw"), function (i) {
+      i.addEventListener("change", function () {
+        var a = calOff().filter(function (k) { return k !== i.getAttribute("data-k"); });
+        if (!i.checked) a.push(i.getAttribute("data-k"));
+        setCalOff(a); i.closest(".rule").classList.toggle("is-off", !i.checked); drawCal();
+        $("ruleBody").querySelector(".rd-sub").firstChild.nodeValue = "共 " + L.length + " 项，已开启 " + (L.length - a.length) + " 项。关掉的提醒不会出现在日历、顶部提示和详情里；设置只保存在这台设备上。";
+      });
+    });
+    $("ruleAll").addEventListener("click", function () { setCalOff([]); drawCal(); ruleDlg(); });
+    $("ruleOk").addEventListener("click", function () { $("ruleDlg").close(); });
+    if (!$("ruleDlg").open) $("ruleDlg").showModal();
   }
   function dayColor(es) {
     if (es.some(function (e) { return e.color === "red"; })) return "red";
@@ -317,10 +374,13 @@
     } else {
       next = '<div class="cal-next">近期没有提示。</div>';
     }
-    el.innerHTML = '<div class="cal-h"><h2>提醒日历</h2><div class="cal-nav"><button type="button" data-m="-1" aria-label="上个月">‹</button><span class="num">' + y + "年" + mo + '月</span><button type="button" data-m="1" aria-label="下个月">›</button>' +
+    var offN = calOff().length;
+    el.innerHTML = '<div class="cal-h"><div class="cal-t"><h2>提醒日历</h2><button type="button" class="cal-gear" id="calGear" aria-label="管理提醒事项" title="管理提醒事项">' + GEAR + '</button></div><div class="cal-nav"><button type="button" data-m="-1" aria-label="上个月">‹</button><span class="num">' + y + "年" + mo + '月</span><button type="button" data-m="1" aria-label="下个月">›</button>' +
       (CALM !== today.slice(0, 7) ? '<button type="button" class="tm" data-m="0">本月</button>' : "") + "</div></div>" + next +
       '<div class="cal-grid"><div class="wk">周一</div><div class="wk">周二</div><div class="wk">周三</div><div class="wk">周四</div><div class="wk">周五</div>' + cells.join("") + "</div>" +
-      '<div class="cal-leg"><span><i class="c-red"></i>研究显示有下跌概率</span><span><i class="c-green"></i>有上涨概率</span><span><i class="c-info"></i>信息提示</span><span><i></i>无提示</span><span class="upd">更新于 ' + esc(CAL.updated.slice(5)) + "</span></div>";
+      '<div class="cal-leg"><span><i class="c-red"></i>研究显示有下跌概率</span><span><i class="c-green"></i>有上涨概率</span><span><i class="c-info"></i>信息提示</span><span><i></i>无提示</span>' + (offN ? '<button type="button" class="cal-off" id="calOffBtn">已关闭 ' + offN + " 项提醒</button>" : "") + '<span class="upd">更新于 ' + esc(CAL.updated.slice(5)) + "</span></div>";
+    $("calGear").addEventListener("click", ruleDlg);
+    if ($("calOffBtn")) $("calOffBtn").addEventListener("click", ruleDlg);
     [].forEach.call(el.querySelectorAll("[data-m]"), function (b) {
       b.addEventListener("click", function () {
         var k = +b.getAttribute("data-m");
@@ -374,6 +434,7 @@
   }
 
   $("calDlg").addEventListener("click", function (ev) { if (ev.target === $("calDlg")) $("calDlg").close(); });
+  $("ruleDlg").addEventListener("click", function (ev) { if (ev.target === $("ruleDlg")) $("ruleDlg").close(); });
   $("pickBtn").addEventListener("click", function () {
     if (!DATA) return;
     var all = DATA.strategies.map(function (s) { return s.id; }), picked = getPicked(all);

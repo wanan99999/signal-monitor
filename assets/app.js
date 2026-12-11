@@ -240,6 +240,9 @@
 
   // ---------------- 提醒日历（data/calendar.json，engine/news_cal.py 生成） ----------------
   var LVL = { red: "下跌风险", green: "上涨机会", info: "期指交割日" };
+  // 格子里的标签：只允许在 <wbr> 处换行（下跌/风险），字放不下时整齐断成两行，不会冲出格子
+  var LVL_BR = { "下跌风险": "下跌<wbr>风险", "上涨机会": "上涨<wbr>机会", "多空都有": "多空<wbr>都有", "期指交割日": "期指<wbr>交割日", "有公告": "有公告" };
+  function lbHtml(t) { return LVL_BR[t] || esc(t); }
   function hm(ts) { return ts.slice(11, 16); }
   function dayDiffTxt(ann, day) {            // 公告日相对反应日：昨日 / 今日 / 上周五 / M月D日
     var a = new Date(ann + "T00:00:00"), d = new Date(day + "T00:00:00"), n = Math.round((d - a) / 864e5);
@@ -293,8 +296,8 @@
       if (!es) { cells.push('<div class="' + cls + '"><span class="dn num">' + i + "</span></div>"); continue; }
       var hot = es.filter(function (e) { return e.alerts.length; }), e0 = (hot.length ? hot : es)[0], body;
       if (c === "none") body = '<span class="lb mute">有公告</span><span class="sc">研究显示无影响</span>';
-      else if (c === "info") body = '<span class="lb">期指交割日</span><span class="sc">信息提示' + (es.some(function (e) { return e.pending; }) ? "（待确认）" : "") + "</span>";
-      else body = '<span class="lb">' + (hot.some(function (e) { return e.color === "red"; }) && hot.some(function (e) { return e.color === "green"; }) ? "多空都有" : LVL[c]) + '</span><span class="sc">' +
+      else if (c === "info") body = '<span class="lb">' + lbHtml("期指交割日") + '</span><span class="sc">信息提示' + (es.some(function (e) { return e.pending; }) ? "（待确认）" : "") + "</span>";
+      else body = '<span class="lb">' + lbHtml(hot.some(function (e) { return e.color === "red"; }) && hot.some(function (e) { return e.color === "green"; }) ? "多空都有" : LVL[c]) + '</span><span class="sc">' +
         esc(hot.map(function (e) { return e.alerts.map(function (a) { return a.cell != null ? a.cell : a.scope.replace("下跌风险", ""); }).filter(Boolean).join(" · ") + (e.prelim ? "（预判）" : "") + (e.pending ? "（待确认）" : ""); }).join(" / ")).replace(/（([^（）]*)）/g, '<i class="sr"><b class="pp">（</b>$1<b class="pp">）</b></i>') + "</span>";
       var rt = resTxt(e0, true), res = rt ? '<span class="rs num">' + rt + "</span>" : "";
       cells.push('<button type="button" class="' + cls + " on c-" + c + '" data-day="' + key + '" aria-label="' + md(key) + " " + (LVL[c] || "有公告") + '"><span class="dn num">' + i + "</span>" + body + res + "</button>");

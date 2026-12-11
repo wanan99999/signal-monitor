@@ -370,3 +370,22 @@ body{line-height:1.7}
   .cal-grid .cd .sc .pp{display:none}
   .cal-grid .cd .rs{font-size:10.5px;white-space:nowrap;letter-spacing:-.02em}
 }
+
+/* ===== 2026-12-11 字号自适应（手机窄屏 / 手机调大字体时不再冲出边框） =====
+   ① 大字跟屏幕宽度走：clamp(最小, 随屏宽, 最大)，电脑上仍是原来的最大值
+   ② 日历格子、数字格：字号跟格子本身宽度走（cqi = 格子宽度的 1%）
+   ③ 兜底：标签只在「下跌/风险」中间断行；数字不换行，最多缩到最小值 */
+.hero h1{font-size:clamp(22px,7.6vw,30px)}
+.stat{container-type:inline-size;min-width:0}
+.stat .v{font-size:clamp(22px,46cqi,34px);white-space:nowrap}
+.stat:last-child .v{font-size:clamp(18px,33cqi,34px)}
+.cal-grid .cd{container-type:inline-size}
+.cal-grid .cd .lb{font-size:clamp(10px,23cqi,15px);white-space:normal;word-break:keep-all;line-height:1.2}
+.cal-grid .cd .sc{font-size:clamp(9px,18cqi,11.5px)}
+.cal-grid .cd .rs{font-size:clamp(8.5px,19cqi,11px);white-space:nowrap}
+.cal-grid .cd .dn{font-size:clamp(11px,21cqi,13.5px)}
+@media (max-width:560px){
+  .cal-grid .cd .lb{font-size:clamp(10px,23cqi,13px)}
+  .cal-grid .cd .sc{font-size:clamp(9px,18cqi,10.5px)}
+  .cal-grid .cd .rs{font-size:clamp(8.5px,19cqi,10.5px)}
+}

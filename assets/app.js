@@ -13,7 +13,7 @@
   var ALLOC = [["a", "稳健位", COLOR.a], ["s", "个股位", COLOR.s], ["b", "板块位", COLOR.b]];
   var isBuy = function (t) { return t.side === "买入" || t.side === "加仓"; };
   var isSell = function (t) { return t.side === "卖出" || t.side === "减仓"; };
-  var DATA = null, CAL = null, CALM = null, SKEY = "sig-start", CUR = null;   // CUR：详情页当前加载的起点数据
+  var DATA = null, CAL = null, IDXD = null, CALM = null, SKEY = "sig-start", CUR = null;   // CUR：详情页当前加载的起点数据
 
   // 每个策略自己的起点（存在浏览器里）；不在可选范围内就退回最早可选日
   function getStart(s) {
@@ -44,6 +44,8 @@
     var meta = fetch("data/meta.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     fetch("data/calendar.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
       .then(function (c) { CAL = c; if ($("cal")) drawCal(); });
+    fetch("data/idx_daily.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (x) { IDXD = x && x.d; if ($("cal") && CAL) drawCal(); });
     var sig = fetch("data/" + src + "?t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
     Promise.all([sig, meta])
       .then(function (x) {
@@ -293,7 +295,11 @@
     for (i = 1; i <= last; i++) {
       var dt = new Date(y, mo - 1, i), w = dt.getDay(); if (w === 0 || w === 6) continue;
       var key = ymd(dt), es = by[key], c = es ? dayColor(es) : "", cls = "cd" + (key === today ? " today" : "") + (key < today ? " past" : "");
-      if (!es) { cells.push('<div class="' + cls + '"><span class="dn num">' + i + "</span></div>"); continue; }
+      if (!es) {
+        var ix = IDXD && IDXD[key];
+        cells.push('<div class="' + cls + (ix ? ' ix-on" role="button" tabindex="0" data-day="' + key + '" aria-label="' + md(key) + ' 三大指数涨跌' : "") + '"><span class="dn num">' + i + "</span></div>");
+        continue;
+      }
       var hot = es.filter(function (e) { return e.alerts.length; }), e0 = (hot.length ? hot : es)[0], body;
       if (c === "none") body = '<span class="lb mute">有公告</span><span class="sc">研究显示无影响</span>';
       else if (c === "info") body = '<span class="lb">' + lbHtml("期指交割日") + '</span><span class="sc">信息提示' + (es.some(function (e) { return e.pending; }) ? "（待确认）" : "") + "</span>";
@@ -323,13 +329,29 @@
         drawCal();
       });
     });
-    [].forEach.call(el.querySelectorAll("[data-day]"), function (b) { b.addEventListener("click", function () { calDlg(b.getAttribute("data-day")); }); });
+    [].forEach.call(el.querySelectorAll("[data-day]"), function (b) {
+      b.addEventListener("click", function () { calDlg(b.getAttribute("data-day")); });
+      if (b.tagName === "DIV") b.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); calDlg(b.getAttribute("data-day")); } });
+    });
+  }
+
+  function ixHtml(day) {
+    var v = IDXD && IDXD[day];
+    if (!v) return day >= ymd(bjNow()) ? '<div class="ixd"><p class="ixn">还没收盘，收盘后可看三大指数涨跌。</p></div>' : "";
+    var f = function (x) { return x == null ? '<b class="num">—</b>' : '<b class="num ' + (x > 0 ? "ix-up" : x < 0 ? "ix-dn" : "") + '">' + (x > 0 ? "+" : "") + x.toFixed(2) + "%</b>"; };
+    return '<div class="ixd"><div class="rk">当天收盘涨跌</div><div class="ixg">' +
+      [["上证指数", v[0]], ["创业板指", v[1]], ["科创综指", v[2]]].map(function (a) { return "<div><span>" + a[0] + "</span>" + f(a[1]) + "</div>"; }).join("") + "</div></div>";
   }
 
   function calDlg(day) {
-    var es = calByDay()[day]; if (!es) return;
-    var c = dayColor(es), d = new Date(day + "T00:00:00"), rids = {};
-    var h = ['<div class="cd-h c-' + c + '"><span class="lb">' + (c === "info" ? "信息提示" : LVL[c] || "有公告 · 无提示") + "</span><h2>" + md(day) + " 周" + WEEK[d.getDay()] + "</h2></div>"];
+    var es = calByDay()[day], d = new Date(day + "T00:00:00");
+    if (!es) {
+      if (!(IDXD && IDXD[day])) return;
+      $("calBody").innerHTML = '<div class="cd-h c-none"><span class="lb">无提示</span><h2>' + md(day) + " 周" + WEEK[d.getDay()] + "</h2></div>" + ixHtml(day);
+      $("calDlg").showModal(); return;
+    }
+    var c = dayColor(es), rids = {};
+    var h = ['<div class="cd-h c-' + c + '"><span class="lb">' + (c === "info" ? "信息提示" : LVL[c] || "有公告 · 无提示") + "</span><h2>" + md(day) + " 周" + WEEK[d.getDay()] + "</h2></div>", ixHtml(day)];
     es.forEach(function (e) {
       var why = whyOf(e, day);
       if (e.alerts.length) {
@@ -338,7 +360,7 @@
       }
       else if (e.color === "info") { rids[e.src] = 1; h.push('<div class="al l-info"><b>股指期货交割日 · 信息提示</b><span>' + esc(why) + "。研究显示交割日当天偏弱但和普通周五差别不大，不做涨跌提示。</span></div>"); }
       else h.push('<div class="al l-none"><b>不提示</b><span>' + esc(why) + "。公告时创业板处于" + esc(e.st_cy || "—") + "行情，研究显示这种行情下公告对次日没有明显影响。</span></div>");
-      if (resTxt(e)) h.push('<div class="act num">' + resTxt(e) + "</div>");
+      if (resTxt(e) && !(IDXD && IDXD[day])) h.push('<div class="act num">' + resTxt(e) + "</div>");
       if (!e.alerts.length && e.color !== "info") rids.rr = 1;
     });
     Object.keys(rids).forEach(function (k) {

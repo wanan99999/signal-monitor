@@ -263,6 +263,7 @@
     drop: { name: "上证跳空低开、大跌后", rk: "drop" },
     deliv0: { name: "股指期货交割日", rk: "deliv" },
     fomc0: { name: "美联储议息日", rk: "fomc" },
+    usdrop: { name: "美股隔夜大跌（按行情阶段）", rk: "usdrop" },
     spring0: { name: "春节后第一个交易日", rk: "spring" }
   };
   var OFFK = "sig-cal-off";
@@ -279,7 +280,7 @@
     (CAL ? CAL.events : []).forEach(function (e) {
       var k = ruleKey(e), o = r[k] || (r[k] = { k: k, color: "none", cell: "", next: null, n: 0 });
       if (e.color === "red" || e.color === "green" || (e.color === "info" && o.color === "none")) o.color = e.color;
-      var c = e.alerts.map(function (a) { return a.cell; }).filter(Boolean)[0]; if (c && !o.cell) o.cell = c;
+      var c = e.alerts.map(function (a) { return a.cell; }).filter(Boolean)[0]; if (c && (!o.cell || k === "usdrop")) o.cell = c;   // 美股大跌：颜色和文字跟最新阶段
       if (e.color !== "none" && e.day >= today && (!o.next || e.day < o.next)) o.next = e.day;
       if (e.color !== "none") o.n++;
     });
@@ -331,7 +332,7 @@
   }
   function resTxt(e, short) {
     var r = e.res || {};
-    if (e.src === "deliv" || e.src === "holiday" || e.src === "month" || e.src === "fomc" || e.src === "fomc2" || e.src === "fomc0" || e.src === "spring0") {
+    if (e.src === "deliv" || e.src === "holiday" || e.src === "month" || e.src === "fomc" || e.src === "fomc2" || e.src === "fomc0" || e.src === "spring0" || e.src === "usdrop") {
       if (r.sh == null) return "";
       var k = e.alerts.length && /创业板/.test(e.alerts[0].scope) ? ["创 ", r.cy] : ["沪 ", r.sh];
       return short ? k[0] + fmtR(k[1]) : "当天实际：上证 " + fmtR(r.sh) + " · 创业板指 " + fmtR(r.cy) + " · 科创综指 " + fmtR(r.kc);

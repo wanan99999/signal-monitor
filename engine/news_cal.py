@@ -223,7 +223,9 @@ def kline(code, n=320):
         if code == "sh000680" and len(rows) < n:      # 科创综指：腾讯只有 2025-01-20 发布后的数据，更早的用新浪回溯数据
             import akshare as ak
             d = ak.stock_zh_index_daily(symbol=code).tail(n)
-            return pd.Series(d.close.astype(float).values, index=pd.to_datetime(d.date)).sort_index()
+            old = pd.Series(d.close.astype(float).values, index=pd.to_datetime(d.date))
+            new = pd.Series({pd.Timestamp(r[0]): float(r[2]) for r in rows})   # 新浪日线收盘后要晚几个小时才更新，最近的用腾讯
+            return new.combine_first(old).sort_index().tail(n)
         return pd.Series({pd.Timestamp(r[0]): float(r[2]) for r in rows}).sort_index()
     except Exception as e:
         log("指数日线失败", code, e)

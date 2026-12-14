@@ -243,7 +243,7 @@
   // ---------------- 提醒日历（data/calendar.json，engine/news_cal.py 生成） ----------------
   var LVL = { red: "下跌风险", green: "上涨机会", info: "期指交割日" };
   // 格子里的标签：只允许在 <wbr> 处换行（下跌/风险），字放不下时整齐断成两行，不会冲出格子
-  var LVL_BR = { "下跌风险": "下跌<wbr>风险", "上涨机会": "上涨<wbr>机会", "多空都有": "多空<wbr>都有", "期指交割日": "期指<wbr>交割日", "议息日": "议息日", "有公告": "有公告" };
+  var LVL_BR = { "下跌风险": "下跌<wbr>风险", "上涨机会": "上涨<wbr>机会", "多空都有": "多空<wbr>都有", "期指交割日": "期指<wbr>交割日", "议息日": "议息日", "春节后": "春节后", "春节": "春节", "有公告": "有公告" };
   function lbHtml(t) { return LVL_BR[t] || esc(t); }
   function hm(ts) { return ts.slice(11, 16); }
   function dayDiffTxt(ann, day) {            // 公告日相对反应日：昨日 / 今日 / 上周五 / M月D日
@@ -262,7 +262,8 @@
     rr: { name: "央行逆回购公告次日", rk: "rr" },
     drop: { name: "上证跳空低开、大跌后", rk: "drop" },
     deliv0: { name: "股指期货交割日", rk: "deliv" },
-    fomc0: { name: "美联储议息日", rk: "fomc" }
+    fomc0: { name: "美联储议息日", rk: "fomc" },
+    spring0: { name: "春节后第一个交易日", rk: "spring" }
   };
   var OFFK = "sig-cal-off";
   function ruleKey(e) { if (e.src === "deliv") return e.color === "info" ? "deliv0" : "deliv"; return e.src || "rr"; }
@@ -330,7 +331,7 @@
   }
   function resTxt(e, short) {
     var r = e.res || {};
-    if (e.src === "deliv" || e.src === "holiday" || e.src === "month" || e.src === "fomc" || e.src === "fomc2" || e.src === "fomc0") {
+    if (e.src === "deliv" || e.src === "holiday" || e.src === "month" || e.src === "fomc" || e.src === "fomc2" || e.src === "fomc0" || e.src === "spring0") {
       if (r.sh == null) return "";
       var k = e.alerts.length && /创业板/.test(e.alerts[0].scope) ? ["创 ", r.cy] : ["沪 ", r.sh];
       return short ? k[0] + fmtR(k[1]) : "当天实际：上证 " + fmtR(r.sh) + " · 创业板指 " + fmtR(r.cy) + " · 科创综指 " + fmtR(r.kc);
@@ -422,7 +423,8 @@
       }
       else if (e.color === "info") {
         rids[(RULES[ruleKey(e)] || {}).rk || e.src] = 1;
-        h.push(e.src === "fomc0" ? '<div class="al l-info"><b>美联储议息日 · 信息提示</b><span>' + esc(why) + "。当天不做涨跌提示；结果公布后的第一个交易日见次日提示。</span></div>"
+        h.push(e.src === "spring0" ? '<div class="al l-info"><b>春节 · 信息提示</b><span>' + esc(why) + "。研究显示二月、春节后偏强，不做当天涨跌提示。</span></div>"
+          : e.src === "fomc0" ? '<div class="al l-info"><b>美联储议息日 · 信息提示</b><span>' + esc(why) + "。当天不做涨跌提示；结果公布后的第一个交易日见次日提示。</span></div>"
           : '<div class="al l-info"><b>股指期货交割日 · 信息提示</b><span>' + esc(why) + "。研究显示交割日当天偏弱但和普通周五差别不大，不做涨跌提示。</span></div>");
       }
       else h.push('<div class="al l-none"><b>不提示</b><span>' + esc(why) + "。公告时创业板处于" + esc(e.st_cy || "—") + "行情，研究显示这种行情下公告对次日没有明显影响。</span></div>");

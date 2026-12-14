@@ -1,5 +1,5 @@
 {
-"updated": "2026-12-14 08:30",
+"updated": "2026-12-14 08:40",
 "state": {
 "cy": "下行",
 "kc": "下行",
@@ -5636,21 +5636,5 @@
 "pending": true,
 "res": {}
 }
-],
-"fomc_check": {
-"fed_fresh": true,
-"cal_last": "2026-12-31",
-"cal_fresh": true,
-"last_meeting": "2027-11-17",
-"bad": []
-},
-"fomc0_check": {
-"fed_fresh": true,
-"last_meeting": "2027-11-17"
-},
-"deliv_check": {
-"cal_last": "2026-12-31",
-"cal_fresh": true,
-"bad": []
-}
+]
 }

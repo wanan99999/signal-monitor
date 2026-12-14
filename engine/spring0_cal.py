@@ -46,8 +46,9 @@ def main():
             continue
         d = c + pd.Timedelta(days=(7 - c.weekday()) % 7 if c.weekday() >= 5 else 0)   # 日历只显示工作日，周末顺延到周一
         s = d.strftime("%Y-%m-%d")
-        ev.append({"src": SRC, "grp": "春节", "ts": s + " 00:00", "day": s, "head": "春节（正月初一）", "lb": "春节",
-                   "why_full": "%s 是农历正月初一，交易所休市安排未公布，公布后改标到节后第一个交易日" % H.md(c),
+        ev.append({"src": SRC, "grp": "春节", "ts": s + " 00:00", "day": s, "head": "春节假期（待确认）", "lb": "春节",
+                   "why_full": ("农历正月初一是 %s %s，交易所春节休市安排还没公布" % (H.md(c), ["周六", "周日"][c.weekday() - 5] if c.weekday() >= 5 else "")).replace(" ，", "，")
+                   + ("；日历不显示周末，先标在 %s 周一" % H.md(d) if d != c else "") + "；公布后改标到节后第一个交易日",
                    "color": "info", "alerts": [], "pending": True, "res": {}})
         break
     F.fill_res(ev, now, {k: N.kline(c, 1000) for k, c in F.IDX.items()})

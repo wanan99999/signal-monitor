@@ -261,13 +261,14 @@
     holiday: { name: "短假期节前最后一天", rk: "holiday" },
     rr: { name: "央行逆回购公告次日", rk: "rr" },
     drop: { name: "上证跳空低开、大跌后", rk: "drop" },
+    usdrop_up: { name: "美股隔夜大跌 · 上升期", rk: "usdrop" },
     deliv0: { name: "股指期货交割日", rk: "deliv" },
     fomc0: { name: "美联储议息日", rk: "fomc" },
-    usdrop: { name: "美股隔夜大跌（按行情阶段）", rk: "usdrop" },
+    usdrop: { name: "美股隔夜大跌 · 震荡期、下行期", rk: "usdrop" },
     spring0: { name: "春节后第一个交易日", rk: "spring" }
   };
   var OFFK = "sig-cal-off";
-  function ruleKey(e) { if (e.src === "deliv") return e.color === "info" ? "deliv0" : "deliv"; return e.src || "rr"; }
+  function ruleKey(e) { if (e.src === "deliv") return e.color === "info" ? "deliv0" : "deliv"; if (e.src === "usdrop") return e.color === "green" ? "usdrop_up" : "usdrop"; return e.src || "rr"; }
   function calOff() { try { return JSON.parse(localStorage.getItem(OFFK)) || []; } catch (x) { return []; } }
   function setCalOff(a) { try { localStorage.setItem(OFFK, JSON.stringify(a)); } catch (x) {} }
   function calByDay() {
@@ -280,7 +281,7 @@
     (CAL ? CAL.events : []).forEach(function (e) {
       var k = ruleKey(e), o = r[k] || (r[k] = { k: k, color: "none", cell: "", next: null, n: 0 });
       if (e.color === "red" || e.color === "green" || (e.color === "info" && o.color === "none")) o.color = e.color;
-      var c = e.alerts.map(function (a) { return a.cell; }).filter(Boolean)[0]; if (c && (!o.cell || k === "usdrop")) o.cell = c;   // 美股大跌：颜色和文字跟最新阶段
+      var c = e.alerts.map(function (a) { return a.cell; }).filter(Boolean)[0]; if (c && !o.cell) o.cell = c;
       if (e.color !== "none" && e.day >= today && (!o.next || e.day < o.next)) o.next = e.day;
       if (e.color !== "none") o.n++;
     });

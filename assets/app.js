@@ -269,6 +269,14 @@
   };
   var OFFK = "sig-cal-off";
   function ruleKey(e) { if (e.src === "deliv") return e.color === "info" ? "deliv0" : "deliv"; if (e.src === "usdrop") return e.color === "green" ? "usdrop_up" : "usdrop"; return e.src || "rr"; }
+  var DEFOFF = ["usdrop_up", "usdrop"], DEFK = "sig-cal-defoff";   // 默认关闭的提醒：每台设备只预设一次，之后按用户自己的开关
+  (function () {
+    try {
+      var done = JSON.parse(localStorage.getItem(DEFK)) || [], off = JSON.parse(localStorage.getItem(OFFK)) || [], ch = false;
+      DEFOFF.forEach(function (k) { if (done.indexOf(k) < 0) { done.push(k); if (off.indexOf(k) < 0) off.push(k); ch = true; } });
+      if (ch) { localStorage.setItem(OFFK, JSON.stringify(off)); localStorage.setItem(DEFK, JSON.stringify(done)); }
+    } catch (x) {}
+  })();
   function calOff() { try { return JSON.parse(localStorage.getItem(OFFK)) || []; } catch (x) { return []; } }
   function setCalOff(a) { try { localStorage.setItem(OFFK, JSON.stringify(a)); } catch (x) {} }
   function calByDay() {

@@ -5,7 +5,7 @@
     {"id": "mine", "title": "我的组合策略", "desc": "在「组合配置」页自己搭的组合，和上面的策略同一时间出提示。"}
   ],
   "strategies": [
-    {"id": "combo", "cat": "trend", "title": "全行情切换组合（三合一 V1.4）", "func": "combo", "enabled": true,
+    {"id": "combo", "cat": "trend", "title": "全行情切换组合（三合一 V1.4）", "func": "combo", "enabled": true, "intraday_basis": true,
      "tagline": "平时持大盘稳健股；中小盘涨起来换成小盘反转股；大盘也走强时一半个股、一半行业 ETF。",
      "link": "https://wanan99999.github.io/quant-strategies/s/full-cycle-switch.html"},
     {"id": "steady", "cat": "trend", "title": "大盘股熊市震荡市稳健策略", "func": "steady", "enabled": true,

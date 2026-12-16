@@ -40,6 +40,9 @@ def done_set(day, mode):
     x = done_get(); x[day + ":" + mode] = D.bj_now().strftime("%H:%M"); json.dump(x, open(DONE, "w"))
 
 
+SNAP, SNAP_KEEP = "intraday_snap.pkl", 90     # 每天 14:30 的价格快照，留最近 90 个交易日
+
+
 def pick_mode(now):
     t = now.hour * 60 + now.minute
     if 14 * 60 + 30 <= t < 15 * 60:
@@ -178,7 +181,8 @@ def main():
     sw2 = D.sw_hist([c for c, _ in l2], "sw_l2.pkl", fresh)
     ind = D.sw_members([c for c, _ in l2])
     banks = D.sw_members(["801780"], "sw_bank.pkl")
-    F = D.fin_reports() if mode == "close" or D.age_days("fin.pkl") > 3 else D.load("fin.pkl")
+    # 业绩报表：盘中和收盘用同一份（收盘算完再刷新给下一天用），免得收盘刷新数据改掉盘中已给出的提示
+    F = D.load("fin.pkl") if D.age_days("fin.pkl") <= 3 else D.fin_reports()
     elist = D.etf_list()
     cand = [c for c, n in elist if not any(k in n for k in S.ETF_EXCLUDE)]
     ec, ea = D.etf_hist(cand, 0.3 if mode == "close" else 3)
@@ -189,6 +193,13 @@ def main():
     ec = ec[ec.index < pd.Timestamp(today)].copy()
     ec.loc[pd.Timestamp(today)] = pd.to_numeric(es["最新价"], errors="coerce").reindex(ec.columns)
     D.log("数据准备完成（%.0fs）" % (time.time() - t0))
+    # 14:30 快照：盘中运行存下当天价格；「以盘中为准」的策略（全行情切换）在有快照的日子按快照价决策
+    snaps = D.load(SNAP, {}) or {}
+    if mode == "intraday":
+        snaps[today] = {"px": pd.to_numeric(q["price"], errors="coerce"), "i1000": float(spot["sh000852"]),
+                        "time": pd.to_datetime(q["ts"].astype(str).max(), format="%Y%m%d%H%M%S").strftime("%H:%M")}
+        snaps = dict(sorted(snaps.items())[-SNAP_KEEP:])
+        D.save(SNAP, snaps)
     m, ctx = prep.assemble(Hx, q, cal, today, F=F, sw1=sw1, sw2=sw2, i1000=i1000, i300=i300,
                            etf_close=ec, etf_amt=ea, etf_list=elist, ind=ind, banks=banks)
     ctx.today_spot = (pd.Timestamp(today), lambda sym: float(spot[sym]) if sym in spot.index and pd.notna(spot[sym]) else None)
@@ -231,7 +242,10 @@ def main():
                 if "cfg" in st:
                     b, extra = C2.run(m, ctx, sd, st["cfg"])
                 else:
-                    b, extra = getattr(S, st["func"])(m, ctx, sd, **st.get("params", {}))
+                    kw = dict(st.get("params", {}))
+                    if st.get("intraday_basis"):
+                        kw["dec"] = ctx.cached(("dec_overlay", mode), lambda: S.dec_overlay(m, snaps, skip_today=(mode == "intraday")))
+                    b, extra = getattr(S, st["func"])(m, ctx, sd, **kw)
                 o = build_output(st, sd, b, extra, m, q, today, mode, prev)
                 files[sd] = o
                 nb = sum(t["side"] in ("买入", "加仓") for t in o["trades"]); ns = len(o["trades"]) - nb
@@ -266,6 +280,11 @@ def main():
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     D.log("写出 data/signals.json，总用时 %.0fs" % (time.time() - t0))
     done_set(today, mode)
+    if mode == "close":
+        try:
+            t2 = time.time(); D.fin_reports(); D.log("业绩报表已刷新，下个交易日用（%.0fs）" % (time.time() - t2))
+        except Exception as e:
+            D.log("业绩报表刷新失败：%s" % e)
     if not a.no_push:
         push("%s %s" % (today, "盘中提示" if mode == "intraday" else "收盘复核"))
 

@@ -47,6 +47,35 @@ def pre(m):
     return m.pre
 
 
+def dec_overlay(m, snaps, skip_today=True):
+    """「以盘中为准」的决策数据：有 14:30 快照的交易日，当天的选股指标改用快照价算（只改那一天那一行，
+    之后的日子照常用收盘价）。snaps = {"YYYY-MM-DD": {"px": Series[代码→14:30 价], "i1000": 点位}}。
+    盘中运行时今天已经是快照价，不用再叠加（skip_today）。"""
+    x = pre(m)
+    HI, VOL, R20, U = x["HI"].copy(), x["VOL"].copy(), x["R20"].copy(), m.U.copy()
+    i1000, P_snap = {}, {}
+    for day, sn in sorted((snaps or {}).items()):
+        d = pd.Timestamp(day)
+        if d not in m.dates or (skip_today and d == m.today):
+            continue
+        i = m.dates.get_loc(d)
+        raw = pd.to_numeric(sn["px"], errors="coerce").reindex(m.P.columns)
+        ok = raw > 0
+        row = (raw * (m.P.iloc[i] / m.U.iloc[i])).where(ok, m.P.iloc[i])
+        w = m.P.iloc[max(0, i - 249):i + 1].copy(); w.iloc[-1] = row
+        HI.iloc[i] = row / w.max()
+        v = m.P.iloc[max(0, i - 60):i + 1].copy(); v.iloc[-1] = row
+        r = v.pct_change().iloc[1:]
+        VOL.iloc[i] = r.std().where(r.count() >= 20)
+        if i >= 20:
+            R20.iloc[i] = row / m.P.iloc[i - 20] - 1
+        U.iloc[i] = raw.where(ok, m.U.iloc[i])
+        P_snap[d] = row
+        if sn.get("i1000"):
+            i1000[d] = float(sn["i1000"])
+    return dict(HI=HI, VOL=VOL, R20=R20, CNT=x["CNT"], AMT20=x["AMT20"], U=U, i1000=i1000, P_snap=P_snap)
+
+
 class Ctx:
     """一次运行共享的数据：fin 业绩报表、ind 申万二级行业、q 腾讯行情、指数/行业/ETF 行情；memo 按日期缓存"""
     def __init__(self, **kw):
@@ -141,12 +170,12 @@ def bank(m, ctx, start, hold=4, keep_rank=6, chase=0.10, every=5, pool_n=20):
 class Steady:
     """聚宽「大盘股熊市震荡市稳健策略 V1.1」的选股 + 波动率控仓 + 影子净值回撤风控"""
     def __init__(self, m, ctx, hold, buffer, ind_max, pool=800, roe_min=0.05, stop=0.10, vol_target=0.15,
-                 vol_win=40, dd_half=0.15, dd_out=0.25, dd_look=250):
-        self.m, self.ctx = m, ctx
+                 vol_win=40, dd_half=0.15, dd_out=0.25, dd_look=250, x=None, tag=""):
+        self.m, self.ctx, self.tag = m, ctx, tag
         self.hold, self.buffer, self.ind_max, self.pool_n, self.roe_min, self.stop = hold, buffer, ind_max, pool, roe_min, stop
         self.vt, self.vw, self.dh, self.do, self.dl = vol_target, vol_win, dd_half, dd_out, dd_look
         self.picks, self.sleeve = [], []
-        x = pre(m)
+        x = x or pre(m)
         self.HI, self.CNT, self.VOL = x["HI"], x["CNT"], x["VOL"]
         self.last = {}
 
@@ -169,7 +198,7 @@ class Steady:
 
     def ranking(self, d):
         """与持仓无关的部分：股票池 + 打分排序（按日期缓存）"""
-        return self.ctx.cached(("steady_rank", d, self.pool_n, self.roe_min), lambda: self._ranking(d))
+        return self.ctx.cached(("steady_rank" + self.tag, d, self.pool_n, self.roe_min), lambda: self._ranking(d))
 
     def _ranking(self, d):
         m = self.m
@@ -258,23 +287,29 @@ def steady(m, ctx, start, hold=30, buffer=60, ind_max=5, every=5, band=0.10):
 
 # ======================= 全行情切换组合 V1.4（三合一） =======================
 def combo(m, ctx, start, a_hold=10, a_buffer=20, a_ind_max=3, a_every=5, s_hold=10, s_hold_mix=5, s_buffer=20, s_every=5,
-          b_n=3, b_every=10, b_map_days=20, tol=0.25, band=0.10):
-    """聚宽「全行情切换组合·个股+板块+稳健 V1.4」"""
+          b_n=3, b_every=10, b_map_days=20, tol=0.25, band=0.10, dec=None):
+    """聚宽「全行情切换组合·个股+板块+稳健 V1.4」
+    dec：dec_overlay() 的结果 → 以盘中为准（有 14:30 快照的日子按快照价决策，成交和净值仍按收盘价记）"""
     I1000, I300 = ctx.i1000, ctx.i300
     L1, L2 = ctx.sw1, ctx.sw2
     ETF_C, ETF_A = ctx.etf_close, ctx.etf_amt
     etf_names = dict(ctx.etf_list)
-    A = Steady(m, ctx, a_hold, a_buffer, a_ind_max)
+    X = dec or pre(m)
+    tag = "|dec" if dec else ""
+    UX = dec["U"] if dec else m.U
+    A = Steady(m, ctx, a_hold, a_buffer, a_ind_max, x=X if dec else None, tag=tag)
     b = Book(m)
     b.ext_px = ctx.cached(("etf_px",), lambda: {c: ETF_C[c].reindex(m.dates).ffill() for c in ETF_C.columns})
     st = dict(s_on=False, s_picks=[], b_on=False, b_inds=[], b_stocks={}, b_map={}, b_map_day=-999,
               a_expo=0.0, a_share=None, a_tv={})
-    AMT20, R20 = pre(m)["AMT20"], pre(m)["R20"]
+    AMT20, R20 = X["AMT20"], X["R20"]
     ck = Clock(m, start)
 
     def _gates(d):
         info = {}
-        c = I1000[I1000.index <= d].values
+        c = I1000[I1000.index <= d].values.astype(float)
+        if dec and d in dec["i1000"] and len(c) and I1000.index[I1000.index <= d][-1] == d:
+            c[-1] = dec["i1000"][d]
         g1 = er_ma_ok(c[-22:])
         h = I300[I300.index < d].values
         up = False; br = None
@@ -294,7 +329,7 @@ def combo(m, ctx, start, a_hold=10, a_buffer=20, a_ind_max=3, a_every=5, s_hold=
         amt = AMT20.loc[d, base]; amt = amt[amt > 0]
         pool = list(amt[amt.rank(pct=True) > 0.30].index)
         f = ctx.fin(pd_).reindex([c[2:] for c in pool]); f.index = pool
-        bad = set(c for c in pool if m.U.at[d, c] < 2.0) | set(f.index[f["bps"] <= 0])
+        bad = set(c for c in pool if UX.at[d, c] < 2.0) | set(f.index[f["bps"] <= 0])
         if d.month <= 4:
             bad |= set(f.index[f["np"] < 0])
         if d.month == 4 and d.day >= 15:
@@ -310,7 +345,7 @@ def combo(m, ctx, start, a_hold=10, a_buffer=20, a_ind_max=3, a_every=5, s_hold=
         return list(sc.index)
 
     def s_select(d, n):
-        codes = ctx.cached(("s_rank", d), lambda: s_rank(d))
+        codes = ctx.cached(("s_rank" + tag, d), lambda: s_rank(d))
         rank = {s: i for i, s in enumerate(codes)}
         pick = [s for s in sorted(st["s_picks"], key=lambda x: rank.get(x, 10 ** 9)) if rank.get(s, 10 ** 9) < s_buffer][:n]
         for s in codes:
@@ -398,7 +433,8 @@ def combo(m, ctx, start, a_hold=10, a_buffer=20, a_ind_max=3, a_every=5, s_hold=
     def a_update(d, share):
         up = set(st["s_picks"]) | set(s for v in st["b_stocks"].values() for s in v)
         for s in list(A.picks):
-            if s in b.sh and s not in up and b.cost.get(s) and b.px(s, d) / b.cost[s] - 1 < -A.stop and m.can_sell(s, d):
+            px = dec["P_snap"][d].get(s, np.nan) if dec and d in dec["P_snap"] else b.px(s, d)
+            if s in b.sh and s not in up and b.cost.get(s) and px / b.cost[s] - 1 < -A.stop and m.can_sell(s, d):
                 A.picks.remove(s); st["a_tv"].pop(s, None)
         expo = A.exposure()
         rebal = ck.n(d) % a_every == 0
@@ -413,7 +449,7 @@ def combo(m, ctx, start, a_hold=10, a_buffer=20, a_ind_max=3, a_every=5, s_hold=
     alloc_hist = {}
     info = {}
     for d in ck.days:
-        g1, g2, info = ctx.cached(("gates", d), lambda: _gates(d))
+        g1, g2, info = ctx.cached(("gates" + tag, d), lambda: _gates(d))
         a_sh, s_sh, b_sh = (0.0, 0.5, 0.5) if g2 else ((0.0, 1.0, 0.0) if g1 else (1.0, 0.0, 0.0))
         alloc_hist[d] = (a_sh, s_sh, b_sh)
         mix = s_sh > 0 and b_sh > 0

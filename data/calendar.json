@@ -1,5 +1,5 @@
 {
-"updated": "2026-12-18 18:30",
+"updated": "2026-12-18 18:40",
 "state": {
 "cy": "下行",
 "kc": "下行",
@@ -8182,5 +8182,9 @@
 "cal_last": "2026-12-31",
 "cal_fresh": true,
 "bad": []
+},
+"spring0_check": {
+"cal_last": "2026-12-31",
+"cal_fresh": true
 }
 }

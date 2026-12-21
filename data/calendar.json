@@ -1,5 +1,5 @@
 {
-"updated": "2026-12-21 08:40",
+"updated": "2026-12-21 09:10",
 "state": {
 "cy": "下行",
 "kc": "下行",
@@ -8216,5 +8216,11 @@
 "pending": true,
 "res": {}
 }
-]
+],
+"usdrop_check": {
+"us_last": "2026-12-18",
+"stage": "下行",
+"stage_from": "2026-05-14",
+"wait": false
+}
 }

@@ -8216,27 +8216,5 @@
 "pending": true,
 "res": {}
 }
-],
-"fomc_check": {
-"fed_fresh": true,
-"cal_last": "2026-12-31",
-"cal_fresh": true,
-"last_meeting": "2027-11-17",
-"bad": []
-},
-"fomc0_check": {
-"fed_fresh": true,
-"last_meeting": "2027-11-17"
-},
-"deliv_check": {
-"cal_last": "2026-12-31",
-"cal_fresh": true,
-"bad": []
-},
-"usdrop_check": {
-"us_last": "2026-12-18",
-"stage": "下行",
-"stage_from": "2026-05-14",
-"wait": false
-}
+]
 }
